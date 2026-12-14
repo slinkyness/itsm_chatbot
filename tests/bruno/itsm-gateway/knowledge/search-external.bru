@@ -1,0 +1,44 @@
+meta {
+  name: Query External RAG Service (sn_km_api)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/knowledge/external
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "query": "VPN not connecting after update",
+    "top_k": 5
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("result is sn_km_api's {meta, articles} envelope (ServiceNow Knowledge Management REST API)", function () {
+    const result = res.getBody().result;
+    expect(result).to.have.property("meta");
+    expect(result).to.have.property("articles");
+    expect(result.articles).to.be.an("array");
+  });
+
+  test("each article carries id/number/title/rank/score/snippet/link/fields, not src/schema/kg.py::KBArticle's names", function () {
+    const articles = res.getBody().result.articles;
+    if (articles.length > 0) {
+      const a = articles[0];
+      expect(a).to.have.all.keys("id", "number", "title", "rank", "score", "snippet", "link", "fields");
+    }
+  });
+}

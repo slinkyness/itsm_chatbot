@@ -1,0 +1,48 @@
+meta {
+  name: E2E 01 — Send Incident Message
+  type: http
+  seq: 1
+}
+
+script:pre-request {
+  bru.setVar("e2e_session_id", "bruno-e2e-" + Date.now());
+  bru.setVar("e2e_turns", 0);
+}
+
+post {
+  url: {{base_url}}/chat/{{e2e_session_id}}/message
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "message": "My VPN password has expired and I can't log in to the corporate network from my work laptop at home. I need this fixed today."
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("e2e_dispatch_error", body.dispatch_error || "");
+  if (body.escalated) {
+    throw new Error("Graph escalated on turn 1 instead of classifying — adjust the seed keyword in this request's body to match docker/seed/data_model.py's routing_rules.");
+  }
+  if (body.awaiting_review) {
+    bru.setNextRequest("E2E 03 — Approve Review");
+  } else if (body.awaiting_self_help) {
+    bru.setNextRequest("E2E 02b — Decline Self-Help");
+  } else {
+    bru.setNextRequest("E2E 02 — Answer Clarification");
+  }
+}

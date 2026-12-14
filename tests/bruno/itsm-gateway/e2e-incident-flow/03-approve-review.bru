@@ -1,0 +1,39 @@
+meta {
+  name: E2E 03 — Approve Review
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/chat/{{e2e_session_id}}/review
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "approved": true
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("approval dispatches exactly one ticket", function () {
+    const body = res.getBody();
+    expect(body.dispatched).to.equal(true);
+    expect(body.itsm_ticket_id).to.be.a("string").and.not.empty;
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("e2e_itsm_ticket_id", body.itsm_ticket_id);
+}

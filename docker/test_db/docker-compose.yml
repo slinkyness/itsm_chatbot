@@ -1,0 +1,33 @@
+services:
+  test-postgres:
+    image: postgres:16
+    container_name: itsm_mlflow_test_db
+    environment:
+      POSTGRES_USER: ${TEST_DB_USER:-testuser}
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:-testpass}
+      POSTGRES_DB: ${TEST_DB_NAME:-mlflow_test}
+    ports:
+      - "55432:5432"
+    volumes:
+      - test_db_data:/var/lib/postgresql/data
+      # Postgres runs every .sql/.sh file in this directory automatically on
+      # first boot of a fresh volume (docker-entrypoint-initdb.d convention),
+      # in alphabetical order — so 00_create_roles.sql runs before the
+      # snapshot restore, see its own comment for why that ordering matters
+      # (an unresolved OWNER TO in the dump would otherwise abort the entire
+      # restore under this image's ON_ERROR_STOP=1). Only runs once — a stale
+      # test_db_data volume from a prior run will NOT re-trigger it;
+      # `docker compose down -v` first if you need a fresh restore.
+      - ./00_create_roles.sql:/docker-entrypoint-initdb.d/00_create_roles.sql:ro
+      - ./mlflow_snapshot.sql:/docker-entrypoint-initdb.d/mlflow_snapshot.sql:ro
+    healthcheck:
+      # Postgres only starts accepting connections on the real port once the
+      # initdb.d restore finishes — interval/retries give a multi-GB snapshot
+      # up to ~10 minutes to restore before being reported unhealthy.
+      test: ["CMD-SHELL", "pg_isready -U ${TEST_DB_USER:-testuser} -d ${TEST_DB_NAME:-mlflow_test}"]
+      interval: 5s
+      timeout: 3s
+      retries: 120
+
+volumes:
+  test_db_data:

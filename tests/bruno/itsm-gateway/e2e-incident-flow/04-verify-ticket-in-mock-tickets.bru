@@ -1,0 +1,41 @@
+meta {
+  name: E2E 04 — Verify Ticket In Mock-Tickets
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{tickets_url}}/incident?partnerId={{partner_id}}&incidentId={{e2e_itsm_ticket_id}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 200 — queried directly against mock-tickets, bypassing the gateway", function () {
+    // ChatMessageResponse only exposes itsm_ticket_id (the ticketing system's internal
+    // incidentId), never partner_incident_id, so the gateway's own
+    // GET /incidents/{partner_incident_id} route can't be used for this
+    // lookup -- go straight to mock-tickets the same way the ticketing system itself would.
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("description carries the ML-predicted-classification note (agent/nodes.py::dispatch_node)", function () {
+    const record = res.getBody().data;
+    expect(record.description).to.include(
+      "[ML-predicted classification — informational only, not enforced by the ticketing system]"
+    );
+    expect(record.description).to.match(/Predicted category: /);
+    expect(record.description).to.match(/Predicted assignment group: /);
+  });
+
+  test("the note is in the ticket payload only — category/assignment_group extension fields are untouched by chat (never set via create)", function () {
+    // Confirms dispatch_node's note only ever mutates a *copy* of the
+    // outgoing description (base.model_copy(...)) -- it is never written
+    // back into chat_log/problem_description, and it is also never used to
+    // populate the mock's own category/assignment_group columns (those stay
+    // null unless a human calls PATCH /incidents/{id} separately).
+    const record = res.getBody().data;
+    expect(record.category).to.equal(null);
+    expect(record.assignment_group).to.equal(null);
+  });
+}

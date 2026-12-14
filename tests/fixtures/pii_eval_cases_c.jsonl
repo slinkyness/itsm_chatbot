@@ -1,0 +1,160 @@
+{"id": "c-de-00-0", "lang": "de", "text": "Hallo Urs Zürcher, seit heute Morgen startet Outlook nicht mehr.", "pii": [{"value": "Zürcher", "type": "person"}], "keep": ["Outlook"]}
+{"id": "c-de-00-1", "lang": "de", "text": "Hallo Stefan Ammann, seit heute Morgen startet Outlook nicht mehr.", "pii": [{"value": "Ammann", "type": "person"}], "keep": ["Outlook"]}
+{"id": "c-de-01-0", "lang": "de", "text": "Der Drucker im zweiten Stock ist offline. Freundliche Grüsse, Silvia Bühler", "pii": [{"value": "Bühler", "type": "person"}], "keep": ["Drucker", "offline"]}
+{"id": "c-de-01-1", "lang": "de", "text": "Der Drucker im zweiten Stock ist offline. Freundliche Grüsse, Stefan Baumann", "pii": [{"value": "Baumann", "type": "person"}], "keep": ["Drucker", "offline"]}
+{"id": "c-de-02-0", "lang": "de", "text": "Gestern hat Andrea Lüthi aus der Buchhaltung gemeldet, dass SAP sehr langsam ist.", "pii": [{"value": "Lüthi", "type": "person"}], "keep": ["Buchhaltung", "SAP"]}
+{"id": "c-de-02-1", "lang": "de", "text": "Gestern hat Daniela Steiner aus der Buchhaltung gemeldet, dass SAP sehr langsam ist.", "pii": [{"value": "Steiner", "type": "person"}], "keep": ["Buchhaltung", "SAP"]}
+{"id": "c-de-03-0", "lang": "de", "text": "Bitte rufen Sie mich unter 021 949 79 75 zurück, das VPN trennt ständig.", "pii": [{"value": "949 79 75", "type": "phone"}], "keep": ["VPN"]}
+{"id": "c-de-03-1", "lang": "de", "text": "Bitte rufen Sie mich unter 044 855 24 19 zurück, das VPN trennt ständig.", "pii": [{"value": "855 24 19", "type": "phone"}], "keep": ["VPN"]}
+{"id": "c-de-04-0", "lang": "de", "text": "Mein Benutzer bauma65 ist nach drei Fehlversuchen gesperrt.", "pii": [{"value": "bauma65", "type": "username"}], "keep": ["gesperrt", "Fehlversuchen"]}
+{"id": "c-de-04-1", "lang": "de", "text": "Mein Benutzer huber88 ist nach drei Fehlversuchen gesperrt.", "pii": [{"value": "huber88", "type": "username"}], "keep": ["gesperrt", "Fehlversuchen"]}
+{"id": "c-de-05-0", "lang": "de", "text": "Der Laptop soll an die Bahnhofstrasse 72 in 8004 Zürich geliefert werden.", "pii": [{"value": "Bahnhofstrasse 72", "type": "address"}], "keep": ["Laptop"]}
+{"id": "c-de-05-1", "lang": "de", "text": "Der Laptop soll an die Bahnhofstrasse 81 in 8004 Zürich geliefert werden.", "pii": [{"value": "Bahnhofstrasse 81", "type": "address"}], "keep": ["Laptop"]}
+{"id": "c-de-06-0", "lang": "de", "text": "Anmeldung schlägt fehl: Kerberos error for gerbe5 on WS-GE-2594.", "pii": [{"value": "gerbe5", "type": "username"}, {"value": "WS-GE-2594", "type": "hostname"}], "keep": ["Anmeldung", "Kerberos error"]}
+{"id": "c-de-06-1", "lang": "de", "text": "Anmeldung schlägt fehl: Kerberos error for rgerber on LT-BS-9045.", "pii": [{"value": "rgerber", "type": "username"}, {"value": "LT-BS-9045", "type": "hostname"}], "keep": ["Anmeldung", "Kerberos error"]}
+{"id": "c-de-07-0", "lang": "de", "text": "Bitte die Spesen auf CH25 0860 5307 9330 2814 6 überweisen, die Abrechnung ist im Anhang.", "pii": [{"value": "5307 9330", "type": "iban"}], "keep": ["Spesen", "Abrechnung"]}
+{"id": "c-de-07-1", "lang": "de", "text": "Bitte die Spesen auf CH51 0022 9557 3191 9323 8 überweisen, die Abrechnung ist im Anhang.", "pii": [{"value": "9557 3191", "type": "iban"}], "keep": ["Spesen", "Abrechnung"]}
+{"id": "c-de-08-0", "lang": "de", "text": "Für die Lohnabrechnung fehlt die AHV-Nummer 756.8593.6862.90 im HR-Portal.", "pii": [{"value": "8593", "type": "id"}], "keep": ["Lohnabrechnung", "HR-Portal"]}
+{"id": "c-de-08-1", "lang": "de", "text": "Für die Lohnabrechnung fehlt die AHV-Nummer 756.3846.7510.39 im HR-Portal.", "pii": [{"value": "3846", "type": "id"}], "keep": ["Lohnabrechnung", "HR-Portal"]}
+{"id": "c-de-09-0", "lang": "de", "text": "Personalnummer 548563 hat keinen Zugriff auf das Zeiterfassungssystem.", "pii": [{"value": "548563", "type": "id"}], "keep": ["Zeiterfassungssystem"]}
+{"id": "c-de-09-1", "lang": "de", "text": "Personalnummer 346183 hat keinen Zugriff auf das Zeiterfassungssystem.", "pii": [{"value": "346183", "type": "id"}], "keep": ["Zeiterfassungssystem"]}
+{"id": "c-de-10-0", "lang": "de", "text": "Antwort bitte an m.steiner@beispiel.ch, das Ticketportal zeigt meine Tickets nicht an.", "pii": [{"value": "m.steiner", "type": "email"}], "keep": ["Ticketportal"]}
+{"id": "c-de-10-1", "lang": "de", "text": "Antwort bitte an c.gerber@beispiel.ch, das Ticketportal zeigt meine Tickets nicht an.", "pii": [{"value": "c.gerber", "type": "email"}], "keep": ["Ticketportal"]}
+{"id": "c-de-11-0", "lang": "de", "text": "hallo, hier ist marco vom empfang, der badge-leser blinkt rot", "pii": [{"value": "marco", "type": "person"}], "keep": ["empfang", "badge-leser"]}
+{"id": "c-de-11-1", "lang": "de", "text": "hallo, hier ist claudia vom empfang, der badge-leser blinkt rot", "pii": [{"value": "claudia", "type": "person"}], "keep": ["empfang", "badge-leser"]}
+{"id": "c-de-12-0", "lang": "de", "text": "Nach dem Windows-Update hängt Teams beim Start, Fehlercode 0x80070005.", "pii": [], "keep": ["Windows-Update", "Teams"]}
+{"id": "c-de-12-1", "lang": "de", "text": "Nach dem Windows-Update hängt Teams beim Start, Fehlercode 0x80070005.", "pii": [], "keep": ["Windows-Update", "Teams"]}
+{"id": "c-de-13-0", "lang": "de", "text": "Der Server 192.168.210.60 antwortet seit 7 Uhr nicht mehr auf Ping.", "pii": [{"value": "192.168.210.60", "type": "ip"}], "keep": ["Server", "Ping"]}
+{"id": "c-de-13-1", "lang": "de", "text": "Der Server 192.168.115.58 antwortet seit 7 Uhr nicht mehr auf Ping.", "pii": [{"value": "192.168.115.58", "type": "ip"}], "keep": ["Server", "Ping"]}
+{"id": "c-de-14-0", "lang": "de", "text": "Danke für die schnelle Hilfe. Gruss Monika", "pii": [{"value": "Monika", "type": "person"}], "keep": ["schnelle Hilfe"]}
+{"id": "c-de-14-1", "lang": "de", "text": "Danke für die schnelle Hilfe. Gruss Stefan", "pii": [{"value": "Stefan", "type": "person"}], "keep": ["schnelle Hilfe"]}
+{"id": "c-de-15-0", "lang": "de", "text": "Das gemeinsame Laufwerk ist voll, bitte Speicher erweitern.", "pii": [], "keep": ["gemeinsame Laufwerk", "Speicher"]}
+{"id": "c-de-15-1", "lang": "de", "text": "Das gemeinsame Laufwerk ist voll, bitte Speicher erweitern.", "pii": [], "keep": ["gemeinsame Laufwerk", "Speicher"]}
+{"id": "c-en-00-0", "lang": "en", "text": "Hi Daniel Bennett, the shared mailbox no longer syncs on my phone.", "pii": [{"value": "Bennett", "type": "person"}], "keep": ["shared mailbox"]}
+{"id": "c-en-00-1", "lang": "en", "text": "Hi Olivia Price, the shared mailbox no longer syncs on my phone.", "pii": [{"value": "Price", "type": "person"}], "keep": ["shared mailbox"]}
+{"id": "c-en-01-0", "lang": "en", "text": "Excel crashes when I open the budget file. Best regards,\nEmily Price", "pii": [{"value": "Price", "type": "person"}], "keep": ["Excel", "budget file"]}
+{"id": "c-en-01-1", "lang": "en", "text": "Excel crashes when I open the budget file. Best regards,\nEmily Price", "pii": [{"value": "Price", "type": "person"}], "keep": ["Excel", "budget file"]}
+{"id": "c-en-02-0", "lang": "en", "text": "My colleague Chloe Bennett cannot print to the plotter since Monday.", "pii": [{"value": "Bennett", "type": "person"}], "keep": ["plotter", "Monday"]}
+{"id": "c-en-02-1", "lang": "en", "text": "My colleague Grace Price cannot print to the plotter since Monday.", "pii": [{"value": "Price", "type": "person"}], "keep": ["plotter", "Monday"]}
+{"id": "c-en-03-0", "lang": "en", "text": "Please call me back on +41 78 833 58 45, my laptop will not boot.", "pii": [{"value": "833 58 45", "type": "phone"}], "keep": ["laptop"]}
+{"id": "c-en-03-1", "lang": "en", "text": "Please call me back on +41 76 791 59 35, my laptop will not boot.", "pii": [{"value": "791 59 35", "type": "phone"}], "keep": ["laptop"]}
+{"id": "c-en-04-0", "lang": "en", "text": "sshd: Failed password for benne88 from 192.168.200.76 port 52011", "pii": [{"value": "benne88", "type": "username"}, {"value": "192.168.200.76", "type": "ip"}], "keep": ["Failed password"]}
+{"id": "c-en-04-1", "lang": "en", "text": "sshd: Failed password for emily.coleman from 192.168.228.213 port 52011", "pii": [{"value": "emily.coleman", "type": "username"}, {"value": "192.168.228.213", "type": "ip"}], "keep": ["Failed password"]}
+{"id": "c-en-05-0", "lang": "en", "text": "Account dfoster was locked out. Caller computer: NB-BS-1885.", "pii": [{"value": "dfoster", "type": "username"}, {"value": "NB-BS-1885", "type": "hostname"}], "keep": ["locked out"]}
+{"id": "c-en-05-1", "lang": "en", "text": "Account olivia.ward was locked out. Caller computer: PC-ZH-5213.", "pii": [{"value": "olivia.ward", "type": "username"}, {"value": "PC-ZH-5213", "type": "hostname"}], "keep": ["locked out"]}
+{"id": "c-en-06-0", "lang": "en", "text": "Please ship the replacement monitor to Station Road 105, Basel.", "pii": [{"value": "Station Road 105", "type": "address"}], "keep": ["replacement monitor"]}
+{"id": "c-en-06-1", "lang": "en", "text": "Please ship the replacement monitor to High Street 107, Basel.", "pii": [{"value": "High Street 107", "type": "address"}], "keep": ["replacement monitor"]}
+{"id": "c-en-07-0", "lang": "en", "text": "Employee number 45352 is missing from the payroll export.", "pii": [{"value": "45352", "type": "id"}], "keep": ["payroll export"]}
+{"id": "c-en-07-1", "lang": "en", "text": "Employee number 14297 is missing from the payroll export.", "pii": [{"value": "14297", "type": "id"}], "keep": ["payroll export"]}
+{"id": "c-en-08-0", "lang": "en", "text": "Send the report to l.coleman@example.com, the BI dashboard is empty.", "pii": [{"value": "l.coleman", "type": "email"}], "keep": ["BI dashboard"]}
+{"id": "c-en-08-1", "lang": "en", "text": "Send the report to g.ward@example.com, the BI dashboard is empty.", "pii": [{"value": "g.ward", "type": "email"}], "keep": ["BI dashboard"]}
+{"id": "c-en-09-0", "lang": "en", "text": "Refund to CH48 0632 1966 9223 8628 2 please, the invoice was charged twice.", "pii": [{"value": "1966 9223", "type": "iban"}], "keep": ["invoice", "charged twice"]}
+{"id": "c-en-09-1", "lang": "en", "text": "Refund to CH95 0953 2071 7015 8215 9 please, the invoice was charged twice.", "pii": [{"value": "2071 7015", "type": "iban"}], "keep": ["invoice", "charged twice"]}
+{"id": "c-en-10-0", "lang": "en", "text": "From: Grace Foster\nSubject: VPN\nThe VPN client times out after login.", "pii": [{"value": "Foster", "type": "person"}], "keep": ["VPN client", "times out"]}
+{"id": "c-en-10-1", "lang": "en", "text": "From: James Coleman\nSubject: VPN\nThe VPN client times out after login.", "pii": [{"value": "Coleman", "type": "person"}], "keep": ["VPN client", "times out"]}
+{"id": "c-en-11-0", "lang": "en", "text": "The SharePoint site returns error 403 for the whole finance team.", "pii": [], "keep": ["SharePoint", "finance team"]}
+{"id": "c-en-11-1", "lang": "en", "text": "The SharePoint site returns error 403 for the whole finance team.", "pii": [], "keep": ["SharePoint", "finance team"]}
+{"id": "c-en-12-0", "lang": "en", "text": "Thanks for the quick fix, but Power BI still refuses to refresh.", "pii": [], "keep": ["Power BI", "refresh"]}
+{"id": "c-en-12-1", "lang": "en", "text": "Thanks for the quick fix, but Power BI still refuses to refresh.", "pii": [], "keep": ["Power BI", "refresh"]}
+{"id": "c-en-13-0", "lang": "en", "text": "This is Samuel, the badge for the server room stopped working.", "pii": [{"value": "Samuel", "type": "person"}], "keep": ["server room"]}
+{"id": "c-en-13-1", "lang": "en", "text": "This is Ryan, the badge for the server room stopped working.", "pii": [{"value": "Ryan", "type": "person"}], "keep": ["server room"]}
+{"id": "c-en-14-0", "lang": "en", "text": "Yesterday Emily Murphy reset my password and now Outlook keeps asking for it.", "pii": [{"value": "Murphy", "type": "person"}], "keep": ["password", "Outlook"]}
+{"id": "c-en-14-1", "lang": "en", "text": "Yesterday Liam Foster reset my password and now Outlook keeps asking for it.", "pii": [{"value": "Foster", "type": "person"}], "keep": ["password", "Outlook"]}
+{"id": "c-en-15-0", "lang": "en", "text": "Cheers, Olivia - the docking station flickers again.", "pii": [{"value": "Olivia", "type": "person"}], "keep": ["docking station"]}
+{"id": "c-en-15-1", "lang": "en", "text": "Cheers, James - the docking station flickers again.", "pii": [{"value": "James", "type": "person"}], "keep": ["docking station"]}
+{"id": "c-fr-00-0", "lang": "fr", "text": "Bonjour, je m'appelle Léa Bovet, mon imprimante ne répond plus.", "pii": [{"value": "Bovet", "type": "person"}], "keep": ["imprimante"]}
+{"id": "c-fr-00-1", "lang": "fr", "text": "Bonjour, je m'appelle Hugo Rey, mon imprimante ne répond plus.", "pii": [{"value": "Rey", "type": "person"}], "keep": ["imprimante"]}
+{"id": "c-fr-01-0", "lang": "fr", "text": "L'écran reste noir après la mise en veille. Cordialement, Camille Girard", "pii": [{"value": "Girard", "type": "person"}], "keep": ["mise en veille"]}
+{"id": "c-fr-01-1", "lang": "fr", "text": "L'écran reste noir après la mise en veille. Cordialement, Léa Rochat", "pii": [{"value": "Rochat", "type": "person"}], "keep": ["mise en veille"]}
+{"id": "c-fr-02-0", "lang": "fr", "text": "Ma collègue Julien Jaquet n'arrive plus à ouvrir les fichiers partagés.", "pii": [{"value": "Jaquet", "type": "person"}], "keep": ["fichiers partagés"]}
+{"id": "c-fr-02-1", "lang": "fr", "text": "Ma collègue Théo Rochat n'arrive plus à ouvrir les fichiers partagés.", "pii": [{"value": "Rochat", "type": "person"}], "keep": ["fichiers partagés"]}
+{"id": "c-fr-03-0", "lang": "fr", "text": "Merci de me rappeler au 076 355 78 99, le Wi-Fi coupe sans arrêt.", "pii": [{"value": "355 78 99", "type": "phone"}], "keep": ["Wi-Fi"]}
+{"id": "c-fr-03-1", "lang": "fr", "text": "Merci de me rappeler au 021 438 61 23, le Wi-Fi coupe sans arrêt.", "pii": [{"value": "438 61 23", "type": "phone"}], "keep": ["Wi-Fi"]}
+{"id": "c-fr-04-0", "lang": "fr", "text": "Le compte amercier est bloqué depuis ce matin sur le poste NB-BS-1461.", "pii": [{"value": "amercier", "type": "username"}, {"value": "NB-BS-1461", "type": "hostname"}], "keep": ["bloqué"]}
+{"id": "c-fr-04-1", "lang": "fr", "text": "Le compte vuill83 est bloqué depuis ce matin sur le poste PC-GE-3601.", "pii": [{"value": "vuill83", "type": "username"}, {"value": "PC-GE-3601", "type": "hostname"}], "keep": ["bloqué"]}
+{"id": "c-fr-05-0", "lang": "fr", "text": "Livraison du nouvel ordinateur au 37 rue du Lac, 1003 Lausanne.", "pii": [{"value": "37 rue du Lac", "type": "address"}], "keep": ["nouvel ordinateur"]}
+{"id": "c-fr-05-1", "lang": "fr", "text": "Livraison du nouvel ordinateur au 89 rue Centrale, 1003 Lausanne.", "pii": [{"value": "89 rue Centrale", "type": "address"}], "keep": ["nouvel ordinateur"]}
+{"id": "c-fr-06-0", "lang": "fr", "text": "Envoyez la facture à c.monnier@exemple.ch, le portail client affiche une erreur.", "pii": [{"value": "c.monnier", "type": "email"}], "keep": ["portail client"]}
+{"id": "c-fr-06-1", "lang": "fr", "text": "Envoyez la facture à m.bovet@exemple.ch, le portail client affiche une erreur.", "pii": [{"value": "m.bovet", "type": "email"}], "keep": ["portail client"]}
+{"id": "c-fr-07-0", "lang": "fr", "text": "Le numéro d'employé 656301 n'apparaît pas dans le planning.", "pii": [{"value": "656301", "type": "id"}], "keep": ["planning"]}
+{"id": "c-fr-07-1", "lang": "fr", "text": "Le numéro d'employé 982561 n'apparaît pas dans le planning.", "pii": [{"value": "982561", "type": "id"}], "keep": ["planning"]}
+{"id": "c-fr-08-0", "lang": "fr", "text": "Le serveur 172.16.209.87 ne répond plus depuis la mise à jour.", "pii": [{"value": "172.16.209.87", "type": "ip"}], "keep": ["serveur", "mise à jour"]}
+{"id": "c-fr-08-1", "lang": "fr", "text": "Le serveur 172.16.234.199 ne répond plus depuis la mise à jour.", "pii": [{"value": "172.16.234.199", "type": "ip"}], "keep": ["serveur", "mise à jour"]}
+{"id": "c-fr-09-0", "lang": "fr", "text": "Remboursement sur CH69 0632 6929 7317 9869 3 s'il vous plaît, double prélèvement.", "pii": [{"value": "6929 7317", "type": "iban"}], "keep": ["double prélèvement"]}
+{"id": "c-fr-09-1", "lang": "fr", "text": "Remboursement sur CH97 0477 5268 2375 5430 0 s'il vous plaît, double prélèvement.", "pii": [{"value": "5268 2375", "type": "iban"}], "keep": ["double prélèvement"]}
+{"id": "c-fr-10-0", "lang": "fr", "text": "Le serveur de messagerie refuse les pièces jointes volumineuses.", "pii": [], "keep": ["serveur de messagerie", "pièces jointes"]}
+{"id": "c-fr-10-1", "lang": "fr", "text": "Le serveur de messagerie refuse les pièces jointes volumineuses.", "pii": [], "keep": ["serveur de messagerie", "pièces jointes"]}
+{"id": "c-fr-11-0", "lang": "fr", "text": "Hier Manon Jaquet a changé le mot de passe et Teams ne se connecte plus.", "pii": [{"value": "Jaquet", "type": "person"}], "keep": ["mot de passe", "Teams"]}
+{"id": "c-fr-11-1", "lang": "fr", "text": "Hier Léa Jaquet a changé le mot de passe et Teams ne se connecte plus.", "pii": [{"value": "Jaquet", "type": "person"}], "keep": ["mot de passe", "Teams"]}
+{"id": "c-fr-12-0", "lang": "fr", "text": "salut, c'est lucas de la réception, le téléphone ne sonne plus", "pii": [{"value": "lucas", "type": "person"}], "keep": ["réception", "téléphone"]}
+{"id": "c-fr-12-1", "lang": "fr", "text": "salut, c'est chloé de la réception, le téléphone ne sonne plus", "pii": [{"value": "chloé", "type": "person"}], "keep": ["réception", "téléphone"]}
+{"id": "c-fr-13-0", "lang": "fr", "text": "Merci beaucoup. Bien à vous, Amélie", "pii": [{"value": "Amélie", "type": "person"}], "keep": ["Merci beaucoup"]}
+{"id": "c-fr-13-1", "lang": "fr", "text": "Merci beaucoup. Bien à vous, Camille", "pii": [{"value": "Camille", "type": "person"}], "keep": ["Merci beaucoup"]}
+{"id": "c-fr-14-0", "lang": "fr", "text": "Madame Chappuis n'a pas reçu son nouveau badge.", "pii": [{"value": "Chappuis", "type": "person"}], "keep": ["nouveau badge"]}
+{"id": "c-fr-14-1", "lang": "fr", "text": "Madame Chappuis n'a pas reçu son nouveau badge.", "pii": [{"value": "Chappuis", "type": "person"}], "keep": ["nouveau badge"]}
+{"id": "c-fr-15-0", "lang": "fr", "text": "La synchronisation OneDrive échoue avec le code 0x8004de40.", "pii": [], "keep": ["synchronisation OneDrive"]}
+{"id": "c-fr-15-1", "lang": "fr", "text": "La synchronisation OneDrive échoue avec le code 0x8004de40.", "pii": [], "keep": ["synchronisation OneDrive"]}
+{"id": "c-es-00-0", "lang": "es", "text": "Hola, me llamo Sergio García y la VPN no conecta desde casa.", "pii": [{"value": "García", "type": "person"}], "keep": ["VPN", "casa"]}
+{"id": "c-es-00-1", "lang": "es", "text": "Hola, me llamo Lucía Fernández y la VPN no conecta desde casa.", "pii": [{"value": "Fernández", "type": "person"}], "keep": ["VPN", "casa"]}
+{"id": "c-es-01-0", "lang": "es", "text": "El portátil no arranca tras la actualización. Saludos,\nElena Herrera", "pii": [{"value": "Herrera", "type": "person"}], "keep": ["portátil", "actualización"]}
+{"id": "c-es-01-1", "lang": "es", "text": "El portátil no arranca tras la actualización. Saludos,\nAlejandro Ruiz", "pii": [{"value": "Ruiz", "type": "person"}], "keep": ["portátil", "actualización"]}
+{"id": "c-es-02-0", "lang": "es", "text": "Mi compañera Elena Muñoz no puede acceder a la carpeta compartida.", "pii": [{"value": "Muñoz", "type": "person"}], "keep": ["carpeta compartida"]}
+{"id": "c-es-02-1", "lang": "es", "text": "Mi compañera Andrés Muñoz no puede acceder a la carpeta compartida.", "pii": [{"value": "Muñoz", "type": "person"}], "keep": ["carpeta compartida"]}
+{"id": "c-es-03-0", "lang": "es", "text": "Llámeme al +41 76 226 11 10, el correo no sincroniza en el móvil.", "pii": [{"value": "226 11 10", "type": "phone"}], "keep": ["correo", "móvil"]}
+{"id": "c-es-03-1", "lang": "es", "text": "Llámeme al +41 78 274 27 83, el correo no sincroniza en el móvil.", "pii": [{"value": "274 27 83", "type": "phone"}], "keep": ["correo", "móvil"]}
+{"id": "c-es-04-0", "lang": "es", "text": "La cuenta muoz84 está bloqueada en el equipo PC-GE-3589.", "pii": [{"value": "muoz84", "type": "username"}, {"value": "PC-GE-3589", "type": "hostname"}], "keep": ["bloqueada"]}
+{"id": "c-es-04-1", "lang": "es", "text": "La cuenta ajimnez está bloqueada en el equipo PC-LU-9177.", "pii": [{"value": "ajimnez", "type": "username"}, {"value": "PC-LU-9177", "type": "hostname"}], "keep": ["bloqueada"]}
+{"id": "c-es-05-0", "lang": "es", "text": "Envíen el monitor nuevo a Calle Real 40, Madrid.", "pii": [{"value": "Calle Real 40", "type": "address"}], "keep": ["monitor nuevo"]}
+{"id": "c-es-05-1", "lang": "es", "text": "Envíen el monitor nuevo a Avenida del Puerto 74, Madrid.", "pii": [{"value": "Avenida del Puerto 74", "type": "address"}], "keep": ["monitor nuevo"]}
+{"id": "c-es-06-0", "lang": "es", "text": "Manden el informe a c.romero@ejemplo.es, el sistema de tickets no lo adjunta.", "pii": [{"value": "c.romero", "type": "email"}], "keep": ["informe", "sistema de tickets"]}
+{"id": "c-es-06-1", "lang": "es", "text": "Manden el informe a p.gil@ejemplo.es, el sistema de tickets no lo adjunta.", "pii": [{"value": "p.gil", "type": "email"}], "keep": ["informe", "sistema de tickets"]}
+{"id": "c-es-07-0", "lang": "es", "text": "El número de empleado 181788 no aparece en la nómina.", "pii": [{"value": "181788", "type": "id"}], "keep": ["nómina"]}
+{"id": "c-es-07-1", "lang": "es", "text": "El número de empleado 118043 no aparece en la nómina.", "pii": [{"value": "118043", "type": "id"}], "keep": ["nómina"]}
+{"id": "c-es-08-0", "lang": "es", "text": "El servidor 172.16.87.6 no responde al ping desde las nueve.", "pii": [{"value": "172.16.87.6", "type": "ip"}], "keep": ["servidor", "ping"]}
+{"id": "c-es-08-1", "lang": "es", "text": "El servidor 192.168.225.166 no responde al ping desde las nueve.", "pii": [{"value": "192.168.225.166", "type": "ip"}], "keep": ["servidor", "ping"]}
+{"id": "c-es-09-0", "lang": "es", "text": "Devuelvan el importe a CH82 0586 0257 2711 0033 0, la factura se cobró dos veces.", "pii": [{"value": "0257 2711", "type": "iban"}], "keep": ["factura"]}
+{"id": "c-es-09-1", "lang": "es", "text": "Devuelvan el importe a CH12 0456 2755 0511 3968 7, la factura se cobró dos veces.", "pii": [{"value": "2755 0511", "type": "iban"}], "keep": ["factura"]}
+{"id": "c-es-10-0", "lang": "es", "text": "Ayer Sergio Herrera cambió la contraseña y ahora la impresora pide credenciales.", "pii": [{"value": "Herrera", "type": "person"}], "keep": ["contraseña", "impresora"]}
+{"id": "c-es-10-1", "lang": "es", "text": "Ayer Marta Castro cambió la contraseña y ahora la impresora pide credenciales.", "pii": [{"value": "Castro", "type": "person"}], "keep": ["contraseña", "impresora"]}
+{"id": "c-es-11-0", "lang": "es", "text": "La impresora de la planta baja imprime páginas en blanco.", "pii": [], "keep": ["impresora", "páginas en blanco"]}
+{"id": "c-es-11-1", "lang": "es", "text": "La impresora de la planta baja imprime páginas en blanco.", "pii": [], "keep": ["impresora", "páginas en blanco"]}
+{"id": "c-es-12-0", "lang": "es", "text": "hola, soy diego de recepción, el teléfono no funciona", "pii": [{"value": "diego", "type": "person"}], "keep": ["recepción", "teléfono"]}
+{"id": "c-es-12-1", "lang": "es", "text": "hola, soy paula de recepción, el teléfono no funciona", "pii": [{"value": "paula", "type": "person"}], "keep": ["recepción", "teléfono"]}
+{"id": "c-es-13-0", "lang": "es", "text": "Gracias por la ayuda. Un saludo, Alejandro", "pii": [{"value": "Alejandro", "type": "person"}], "keep": ["ayuda"]}
+{"id": "c-es-13-1", "lang": "es", "text": "Gracias por la ayuda. Un saludo, Paula", "pii": [{"value": "Paula", "type": "person"}], "keep": ["ayuda"]}
+{"id": "c-es-14-0", "lang": "es", "text": "El señor Gil no tiene acceso al CRM.", "pii": [{"value": "Gil", "type": "person"}], "keep": ["CRM"]}
+{"id": "c-es-14-1", "lang": "es", "text": "El señor García no tiene acceso al CRM.", "pii": [{"value": "García", "type": "person"}], "keep": ["CRM"]}
+{"id": "c-es-15-0", "lang": "es", "text": "Outlook se cierra al abrir el calendario compartido.", "pii": [], "keep": ["Outlook", "calendario compartido"]}
+{"id": "c-es-15-1", "lang": "es", "text": "Outlook se cierra al abrir el calendario compartido.", "pii": [], "keep": ["Outlook", "calendario compartido"]}
+{"id": "c-pt-00-0", "lang": "pt", "text": "Olá, o meu nome é Pedro Oliveira e não consigo imprimir.", "pii": [{"value": "Oliveira", "type": "person"}], "keep": ["imprimir"]}
+{"id": "c-pt-00-1", "lang": "pt", "text": "Olá, o meu nome é Ana Costa e não consigo imprimir.", "pii": [{"value": "Costa", "type": "person"}], "keep": ["imprimir"]}
+{"id": "c-pt-01-0", "lang": "pt", "text": "O teclado do portátil deixou de funcionar. Cumprimentos, Beatriz Fernandes", "pii": [{"value": "Fernandes", "type": "person"}], "keep": ["teclado", "portátil"]}
+{"id": "c-pt-01-1", "lang": "pt", "text": "O teclado do portátil deixou de funcionar. Cumprimentos, Inês Martins", "pii": [{"value": "Martins", "type": "person"}], "keep": ["teclado", "portátil"]}
+{"id": "c-pt-02-0", "lang": "pt", "text": "A minha colega Sofia Martins não recebe os e-mails externos.", "pii": [{"value": "Martins", "type": "person"}], "keep": ["e-mails externos"]}
+{"id": "c-pt-02-1", "lang": "pt", "text": "A minha colega Mariana Oliveira não recebe os e-mails externos.", "pii": [{"value": "Oliveira", "type": "person"}], "keep": ["e-mails externos"]}
+{"id": "c-pt-03-0", "lang": "pt", "text": "Liguem-me para o +41 78 278 81 98, o Teams não abre.", "pii": [{"value": "278 81 98", "type": "phone"}], "keep": ["Teams"]}
+{"id": "c-pt-03-1", "lang": "pt", "text": "Liguem-me para o +41 78 914 20 25, o Teams não abre.", "pii": [{"value": "914 20 25", "type": "phone"}], "keep": ["Teams"]}
+{"id": "c-pt-04-0", "lang": "pt", "text": "A conta gomes59 ficou bloqueada no computador WS-ZH-3122.", "pii": [{"value": "gomes59", "type": "username"}, {"value": "WS-ZH-3122", "type": "hostname"}], "keep": ["bloqueada"]}
+{"id": "c-pt-04-1", "lang": "pt", "text": "A conta mgomes ficou bloqueada no computador PC-BS-8732.", "pii": [{"value": "mgomes", "type": "username"}, {"value": "PC-BS-8732", "type": "hostname"}], "keep": ["bloqueada"]}
+{"id": "c-pt-05-0", "lang": "pt", "text": "Enviem o portátil novo para a Rua Direita 59, Lisboa.", "pii": [{"value": "Rua Direita 59", "type": "address"}], "keep": ["portátil novo"]}
+{"id": "c-pt-05-1", "lang": "pt", "text": "Enviem o portátil novo para a Rua Direita 120, Lisboa.", "pii": [{"value": "Rua Direita 120", "type": "address"}], "keep": ["portátil novo"]}
+{"id": "c-pt-06-0", "lang": "pt", "text": "Respondam para a.costa@exemplo.pt, o portal de suporte dá erro.", "pii": [{"value": "a.costa", "type": "email"}], "keep": ["portal de suporte"]}
+{"id": "c-pt-06-1", "lang": "pt", "text": "Respondam para m.sousa@exemplo.pt, o portal de suporte dá erro.", "pii": [{"value": "m.sousa", "type": "email"}], "keep": ["portal de suporte"]}
+{"id": "c-pt-07-0", "lang": "pt", "text": "O número de funcionário 761192 não aparece no sistema de ponto.", "pii": [{"value": "761192", "type": "id"}], "keep": ["sistema de ponto"]}
+{"id": "c-pt-07-1", "lang": "pt", "text": "O número de funcionário 847240 não aparece no sistema de ponto.", "pii": [{"value": "847240", "type": "id"}], "keep": ["sistema de ponto"]}
+{"id": "c-pt-08-0", "lang": "pt", "text": "O servidor 10.12.206.166 não responde desde a atualização.", "pii": [{"value": "10.12.206.166", "type": "ip"}], "keep": ["servidor", "atualização"]}
+{"id": "c-pt-08-1", "lang": "pt", "text": "O servidor 10.214.14.40 não responde desde a atualização.", "pii": [{"value": "10.214.14.40", "type": "ip"}], "keep": ["servidor", "atualização"]}
+{"id": "c-pt-09-0", "lang": "pt", "text": "Reembolso para CH60 0600 1506 9957 6018 2, por favor, a fatura foi cobrada duas vezes.", "pii": [{"value": "1506 9957", "type": "iban"}], "keep": ["fatura"]}
+{"id": "c-pt-09-1", "lang": "pt", "text": "Reembolso para CH88 0190 6470 7977 5594 9, por favor, a fatura foi cobrada duas vezes.", "pii": [{"value": "6470 7977", "type": "iban"}], "keep": ["fatura"]}
+{"id": "c-pt-10-0", "lang": "pt", "text": "Ontem Pedro Santos mudou a palavra-passe e o VPN deixou de ligar.", "pii": [{"value": "Santos", "type": "person"}], "keep": ["palavra-passe", "VPN"]}
+{"id": "c-pt-10-1", "lang": "pt", "text": "Ontem Inês Santos mudou a palavra-passe e o VPN deixou de ligar.", "pii": [{"value": "Santos", "type": "person"}], "keep": ["palavra-passe", "VPN"]}
+{"id": "c-pt-11-0", "lang": "pt", "text": "O ecrã pisca depois de ligar a estação de ancoragem.", "pii": [], "keep": ["ecrã", "estação de ancoragem"]}
+{"id": "c-pt-11-1", "lang": "pt", "text": "O ecrã pisca depois de ligar a estação de ancoragem.", "pii": [], "keep": ["ecrã", "estação de ancoragem"]}
+{"id": "c-pt-12-0", "lang": "pt", "text": "olá, aqui é a joão da receção, o telefone não toca", "pii": [{"value": "joão", "type": "person"}], "keep": ["receção", "telefone"]}
+{"id": "c-pt-12-1", "lang": "pt", "text": "olá, aqui é a joão da receção, o telefone não toca", "pii": [{"value": "joão", "type": "person"}], "keep": ["receção", "telefone"]}
+{"id": "c-pt-13-0", "lang": "pt", "text": "Obrigado pela ajuda. Abraço, Tiago", "pii": [{"value": "Tiago", "type": "person"}], "keep": ["ajuda"]}
+{"id": "c-pt-13-1", "lang": "pt", "text": "Obrigado pela ajuda. Abraço, Mariana", "pii": [{"value": "Mariana", "type": "person"}], "keep": ["ajuda"]}
+{"id": "c-pt-14-0", "lang": "pt", "text": "O senhor Sousa não tem acesso à pasta partilhada.", "pii": [{"value": "Sousa", "type": "person"}], "keep": ["pasta partilhada"]}
+{"id": "c-pt-14-1", "lang": "pt", "text": "O senhor Sousa não tem acesso à pasta partilhada.", "pii": [{"value": "Sousa", "type": "person"}], "keep": ["pasta partilhada"]}
+{"id": "c-pt-15-0", "lang": "pt", "text": "O Excel fecha sozinho ao abrir ficheiros grandes.", "pii": [], "keep": ["Excel", "ficheiros grandes"]}
+{"id": "c-pt-15-1", "lang": "pt", "text": "O Excel fecha sozinho ao abrir ficheiros grandes.", "pii": [], "keep": ["Excel", "ficheiros grandes"]}

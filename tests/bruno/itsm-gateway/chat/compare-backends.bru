@@ -1,0 +1,40 @@
+meta {
+  name: Chat - Compare Backends (demo)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/chat/compare
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "text": "I cannot connect to the VPN, it says my password expired"
+  }
+}
+
+tests {
+  test("returns 200 with gateway.demo_trace on, 404 with it off", function () {
+    // agent/chat.py::compare_backends answers only when config gateway.demo_trace is true
+    // (config.demo.yaml); config.yaml.example ships it false, so both outcomes are valid here.
+    expect([200, 404]).to.include(res.getStatus());
+  });
+
+  test("a 200 matches src/schema/chat.py::CompareResponse", function () {
+    if (res.getStatus() !== 200) {
+      return;
+    }
+    const body = res.getBody();
+    expect(body.text).to.equal("I cannot connect to the VPN, it says my password expired");
+    expect(body.results).to.be.an("object");
+    expect(body.errors).to.be.an("object");
+  });
+}

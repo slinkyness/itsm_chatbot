@@ -1,0 +1,40 @@
+meta {
+  name: Predict Topic / Routing
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/prediction/predict
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "text": "My VPN keeps disconnecting every few minutes",
+    "session_id": "{{session_id}}"
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("result matches docker/mock-model's response shape", function () {
+    const result = res.getBody().result;
+    expect(result).to.have.property("predicted_category");
+    expect(result).to.have.property("predicted_assignment_group");
+    expect(result).to.have.property("confidence");
+    expect(result).to.have.property("corpus");
+    expect(result).to.have.property("arch");
+    expect(result).to.have.property("model_family");
+    expect(result).to.have.property("predictions");
+  });
+}

@@ -1,0 +1,129 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Demo configuration: the agent on one laptop, offline
+#
+#   ITSM_CONFIG=config.demo.yaml uvicorn app.main:app --host 127.0.0.1 --port 8000
+#
+# It holds no credentials (the mocks accept any), so it is kept in the repository as it is.
+# Everything points at local services: the compose mocks (docker/docker-compose.yml), the
+# offline model service with four classifier backends (docker/docker-compose.demo.yml) and a
+# native Ollama for the generated text. Logs and conversation state go to data/demo/, apart
+# from any other run. config.yaml.example documents every key; only the demo choices are
+# commented here.
+# ─────────────────────────────────────────────────────────────────────────────
+
+tickets:
+  base_url: http://localhost:8001
+  auth:
+    type: basic
+    username: demo
+    password: demo                    # the mock accepts any credentials
+    token: ""
+  partner_id: demo
+
+model:
+  base_url: http://localhost:8003     # the offline model service (docker-compose.demo.yml)
+  api_key: ""
+  backends: [tfidf, mbert, xlmr, byt5]
+
+model_service:
+  base_url: http://localhost:8003
+  api_key: ""
+
+knowledge:
+  base_url: http://localhost:8004
+  auth:
+    username: demo
+    password: demo
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+
+external_rag:
+  base_url: http://localhost:8006
+  auth:
+    username: demo
+    password: demo
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+
+squid:
+  base_url: http://localhost:8005
+  auth:
+    username: demo
+    password: demo
+  routing_config_name: routing_table
+  group_config_name: ""
+
+# Native Ollama. On a CPU-only laptop llama3.2:3b writes a few tokens a second, so the timeout
+# is far above the default; warm the model before an audience arrives.
+llm:
+  provider: local
+  base_url: http://localhost:11434/v1
+  api_key: ""
+  model: "llama3.2:3b"
+  timeout: 60
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+
+# The System One mock (compose service system-one, :8007) in observe mode: its typed answers
+# are logged beside the graph and change nothing. The key is a dummy; the mock checks none.
+system_one:
+  mode: "observe"
+  provider: ollama
+  base_url: http://localhost:8007
+  api_key: "demo-dummy-key"
+  model: "tev1"
+  timeout: 5
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+  log_path: data/demo/system_one_events.jsonl
+
+mlflow:
+  tracking_uri: ""
+
+# The retraining export of the demo sessions (`python -m scripts.feedback_export candidates`) uses the
+# same native Ollama for its guarded PII pass.
+feedback:
+  log_path: data/demo/feedback_events.jsonl
+  postgres_schema: agent_feedback
+  pii_redaction: true
+  pii_names: true
+  pii_llm_model: llama3.2:3b
+  pii_llm_base_url: http://localhost:11434/v1
+  pii_llm_timeout: 120
+
+timing:
+  log_path: data/demo/timing_events.jsonl
+
+checkpointer:
+  kind: sqlite
+  sqlite_path: data/demo/checkpoints.sqlite
+  postgres_schema: langgraph_checkpoints
+
+agent:
+  # Chow's cost rule, as in config.yaml.example: a head is accepted when its temperature-scaled
+  # top probability reaches 1 - question_cost x factor (0.5 for type and priority, 0.75 for the
+  # queue and the component).
+  question_cost: 0.5
+  question_cost_factors:
+    queue: 0.5
+    l2: 0.5
+  calibration_temperatures:
+    multi_lang/xlmr: {type: 1.39, priority: 1.49, queue: 1.38}
+    multi_lang/mbert: {type: 1.35, priority: 1.59, queue: 1.49}
+    multi_lang/tfidf: {type: 0.78, priority: 2.49, queue: 0.76}
+    multi_lang/byt5: {type: 1.12, priority: 1.15, queue: 1.09}
+    linux_bugs/mbert: {priority: 1.07, l1: 1.32, l2: 1.26}
+  max_clarification_turns: 5
+  min_words_before_options: 30
+  question_options: 3
+  self_help_min_relevance: 0.5
+  # The LLM reads replies to closed questions (System One only observes in this demo).
+  answer_readers: [llm, match]
+
+gateway:
+  api_key: ""                         # local only: bind uvicorn to 127.0.0.1
+  allowed_origins:
+    - http://localhost:8000
+    - http://127.0.0.1:8000
+  turn_deadline_seconds: 120.0        # a CPU LLM turn can take a minute
+  demo_trace: true

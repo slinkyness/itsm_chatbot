@@ -1,0 +1,29 @@
+meta {
+  name: Chat - List Backends
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/chat/backends
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("response carries the configured backends and the model service's listing", function () {
+    // agent/chat.py::list_backends: config model.backends (empty when the deployment offers no
+    // choice) and the model service's own /backends answer, null when it is not asked or fails.
+    const body = res.getBody();
+    expect(body.backends).to.be.an("array");
+    expect(body).to.have.property("service");
+  });
+}

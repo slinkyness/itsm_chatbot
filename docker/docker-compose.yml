@@ -1,0 +1,242 @@
+# pymongo docs : https://www.mongodb.com/docs/drivers/pymongo/
+# ─────────────────────────────────────────────────────────────────────────────
+# Local Mock Infrastructure — Customer Support Ticketing Workflow
+#
+# cd to this folder in git bash
+# Usage:
+#   docker compose up -d --build        # first time or after code changes
+#   docker compose up -d                # subsequent starts
+#   python seed/seed.py                 # populate MongoDB with mock data
+#   docker compose down                 # stop everything
+#
+# Use root/example as user/password credentials
+# Ports exposed to host (matching config.yaml):
+#   MongoDB          → localhost:27020
+#   mock-tickets     → localhost:8001
+#   mock-model       → localhost:8002
+#   model (real)     → localhost:8003
+#   mock-knowledge   → localhost:8004
+#   mock-squid       → localhost:8005
+#   mock-external-rag → localhost:8006
+#   mock-system-one   → localhost:8007
+#   ollama            → localhost:${OLLAMA_HOST_PORT:-11434} (CPU-only; see the service's own comment)
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  mongo:
+    image: mongo:7
+    restart: always
+    ports:
+      - "27020:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  tickets:
+    build:
+      context: ./mock-tickets
+    image: mock-tickets
+    restart: always
+    ports:
+      - "8001:8001"
+    environment:
+      MONGO_URL: mongodb://root:example@mongo:27017/
+      MONGO_DB:  db_tickets
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  prediction:
+    build:
+      context: ./mock-model
+    image: mock-model
+    restart: always
+    ports:
+      - "8002:8002"
+    environment:
+      MONGO_URL: mongodb://root:example@mongo:27017/
+      MONGO_DB:  db_model
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # ── Real model service (tf/sh/uh, generic — see model_manifest.py) ──────────
+  model:
+    build:
+      context: ..                                    # repo root — service imports src/, utils/
+      dockerfile: docker/model_service/Dockerfile
+    restart: unless-stopped
+    environment:
+      MODEL_MANIFEST_PATH: /artifacts/manifest.json
+      # Two threads, matching `cpus` below, so a request does not take every
+      # core from a training run on the same host.
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      TOKENIZERS_PARALLELISM: "false"
+      # The tokenizer comes from the data/models mount below. Offline, a missing
+      # mount fails at start-up instead of downloading the whole backbone.
+      HF_HUB_OFFLINE: "1"
+    ports:
+      - "8003:8003"
+    # The manifest's mlflow_tracking_uri names the host's Postgres as
+    # host.docker.internal (Docker Desktop defines it; this line covers Linux).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Mount the manifest + whatever it references read-only. Populate this after choosing a winning
+      # (arch, corpus, family) model in MLflow:
+      #   artifacts/manifest.json   — points at MLflow run id(s) + vocab_dir
+      #   artifacts/vocab/*.json    — data/cleaned/{corpus}/*_vocab.json copies
+      - ./artifacts:/artifacts:ro
+      # MLflow stores each run's artifact location as an absolute file:// URI,
+      # so the artifact root has to appear in the container at the SAME path it
+      # has where the runs were logged. MLFLOW_ARTIFACT_ROOT comes from
+      # docker/.env (see docker/.env.example); the fallback only keeps this file
+      # parseable for the other services when it is unset.
+      - ../docs/artifacts:${MLFLOW_ARTIFACT_ROOT:-/mlflow-artifacts}:ro
+      # Tokenizer files for src.config.model.ensure_local_model (LOCAL_MODELS
+      # resolves to /app/data/models in the image). One line per served family.
+      - ../data/models/xlmr:/app/data/models/xlmr:ro
+      - ../data/models/mbert:/app/data/models/mbert:ro
+    # Hard cap with no swap allowance: if a model needs more, this container is
+    # killed rather than pushing the host into swap under a training run.
+    mem_limit: 3g
+    memswap_limit: 3g
+    cpus: 2
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s      # a transformer final_model is ~1 GB read off a bind mount
+    # No GPU by default. To enable GPU uncomment the section below
+    # and make sure nvidia-container-toolkit is installed on the host:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+
+  knowledge:
+    build:
+      context: ./mock-knowledge
+    image: mock-knowledge
+    restart: always
+    ports:
+      - "8004:8003"
+    environment:
+      MONGO_URL: mongodb://root:example@mongo:27017/
+      MONGO_DB:  db_knowledge
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  squid:
+    build:
+      context: ./mock-squid
+    image: mock-squid
+    restart: always
+    ports:
+      - "8005:8005"
+    environment:
+      MONGO_URL: mongodb://root:example@mongo:27017/
+      MONGO_DB:  db_squid
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # SharePoint-shaped stub for the external RAG source -- deliberately NOT ITSM-contract-shaped, so query_external_rag's
+  # mapping to KBArticle is a real translation step, not a coincidence.
+  external-rag:
+    build:
+      context: ./mock-external-rag
+    image: mock-external-rag
+    restart: always
+    ports:
+      - "8006:8006"
+    environment:
+      MONGO_URL: mongodb://root:example@mongo:27017/
+      MONGO_DB:  db_external_rag
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # Stateless stand-in for the System One API (agent/system_one.py,
+  # lib/system_one_client.py) in both request shapes the client speaks:
+  # POST /v1/systemone (TypeSafe, Ollama) and Cloudflare's
+  # POST /client/v4/accounts/{account_id}/ai/run. No Mongo dependency. Point
+  # config.yaml's system_one.base_url at http://localhost:8007 (provider
+  # ollama or typesafe) or http://localhost:8007/client/v4 (provider cloudflare).
+  system-one:
+    build:
+      context: ./mock-system-one
+    image: mock-system-one
+    restart: always
+    ports:
+      - "8007:8007"
+
+  # CPU-only local LLM server for agent/nodes.py's llm_summarize/llm_question
+  # strategies (config.yaml's llm: block, provider: local), used for the KPI
+  # harness's live LLM run. Published on
+  # 11434, the SAME port config.yaml's llm.base_url already targets
+  # (http://localhost:11434/v1), so no config change is needed to switch
+  # between a natively-run `ollama serve` (README's "Running Locally with
+  # Ollama" section) and this containerized one -- only one should be
+  # running at a time, since both bind the same host port.
+  #
+  # No `ollama pull` step here deliberately: this mounts the SAME model
+  # store a native `ollama pull llama3.2:3b` already populated on the host
+  # (see README), read-write (ollama needs to write its own lock/manifest
+  # files there even when not pulling anything new) -- re-pulling a
+  # multi-GB model into a second, container-private store would be pure
+  # waste. If that host path doesn't exist or doesn't have llama3.2:3b
+  # yet, run `ollama pull llama3.2:3b` natively once first (or `docker
+  # compose exec ollama ollama pull llama3.2:3b` to pull directly into
+  # this mount).
+  ollama:
+    # Pinned, not :latest: /v1/systemone (System One, config.yaml's system_one:
+    # block with provider ollama) needs Ollama >= 0.35, and a silent image
+    # update would change what an evaluation ran against.
+    image: ollama/ollama:0.40.2
+    restart: unless-stopped
+    ports:
+      # OLLAMA_HOST_PORT (docker/.env) moves the host side when a natively
+      # installed Ollama already owns 11434 -- that one wins on localhost, so
+      # this container would otherwise never be reached.
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
+    # Cap with no swap allowance, like the model service: a model that does not
+    # fit is refused here instead of pushing the host into swap.
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      # Forces CPU-only inference -- no GPU passthrough is configured below
+      # (unlike the `model` service's commented-out nvidia block above), and
+      # this belt-and-braces env var keeps it that way even if one later is
+      # added for some other service on the same host, matching the same
+      # OLLAMA_NUM_GPU=0 convention README.md's native-Ollama instructions
+      # already use.
+      OLLAMA_NUM_GPU: "0"
+    volumes:
+      # OLLAMA_MODELS_HOST_DIR comes from docker/.env (git-ignored; copy
+      # docker/.env.example and set it for your machine) -- compose does NOT
+      # expand `~`, so there is no home-directory fallback here.
+      - ${OLLAMA_MODELS_HOST_DIR}:/root/.ollama/models
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  mongo_data:

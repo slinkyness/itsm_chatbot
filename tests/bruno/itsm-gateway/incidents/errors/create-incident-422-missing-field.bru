@@ -1,0 +1,41 @@
+meta {
+  name: Create Incident — 422 missing mandatory field
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/incidents/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "partner_id": "{{partner_id}}",
+    "channel": "vendor"
+  }
+}
+
+tests {
+  test("returns 422 — FastAPI's own Pydantic validation on CreateIncidentRequest", function () {
+    // description and short_description are both required (Field(...)) on
+    // src/schema/app.py::CreateIncidentRequest -- FastAPI rejects this
+    // before the request ever reaches mock-tickets, so this is gateway-side
+    // validation, not the mock's own `_require()` 400 (see the sibling
+    // 400-from-mock test below).
+    expect(res.getStatus()).to.equal(422);
+  });
+
+  test("error names the missing fields", function () {
+    const body = res.getBody();
+    const missing = body.detail.map((d) => d.loc[d.loc.length - 1]);
+    expect(missing).to.include("description");
+    expect(missing).to.include("short_description");
+  });
+}

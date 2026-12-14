@@ -1,0 +1,9 @@
+# The only repo-root build context is docker/model_service/Dockerfile, which
+# copies these three trees. Everything else (data, checkpoints, venvs, MLflow
+# artifacts) stays out of the context.
+*
+!docker/model_service/
+!src/
+!utils/
+**/__pycache__/
+**/*.ipynb

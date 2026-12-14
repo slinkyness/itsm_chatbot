@@ -1,0 +1,17 @@
+vars {
+  base_url: https://replace-with-real-gateway-host.example.com
+  tickets_url: https://replace-with-real-tickets-host.example.com
+  model_url: https://replace-with-real-model-host.example.com
+  knowledge_url: https://replace-with-real-servicenow-host.example.com
+  squid_url: https://replace-with-real-squid-host.example.com
+  external_rag_url: https://replace-with-real-sharepoint-host.example.com
+  partner_id: {{process.env.ITSM_PARTNER_ID}}
+  session_id: bruno-live-session-001
+  sys_id: placeholder
+  partner_incident_id: placeholder
+  api_key: {{process.env.ITSM_API_KEY}}
+}
+
+vars:secret [
+  api_key
+]

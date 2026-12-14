@@ -1,0 +1,480 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app", "app.*", "lib", "lib.*", "agent", "agent.*", "src", "src.*", "utils", "utils.*"]
+
+[project]
+name = "itsm-classification"
+version = "0.1.0"
+description = "Helpdesk automation: multilingual, multi-level ticket classification"
+requires-python = ">=3.11"
+dependencies = [
+    "scikit-learn",
+    "polars>=1.40.1",
+    "numpy",
+    "scipy",
+    # Exact pin on purpose: the home env and Colab both write straight into the shared Postgres store, and a client newer than the
+    # schema owner migrates it. Move it everywhere at once, then regenerate the uv pins block below.
+    "mlflow==3.16.0",
+    "matplotlib",
+    "seaborn",
+    "joblib",
+    # Conformal regression for src/evaluation/hpo_report.py's Reporter.config_winner() winner-set interval
+    # (crepes.WrapRegressor over a RandomForestRegressor surrogate).
+    "crepes>=0.9",
+]
+
+# Domain extras: what each part of the code imports, from an AST audit of the imports reachable from its entry points (2026-10-09, imports
+# inside functions included), so a runtime installs only its own domain. requirements.txt is GENERATED from the base dependencies + `train`,
+# which is what the Colab notebooks pip install. marimo is in `eda` only: its core pyzmq>=27.1.0 floor
+# makes pip reinstall pyzmq under Colab's running kernel, and Colab forces a runtime restart. No code imports spacy or pymongoarrow (their
+# old pins in requirements.txt are not carried over); pymongo is imported by tests only.
+[project.optional-dependencies]
+dev = [
+    "black",
+    "isort",
+    "pylint",
+    "mypy",
+]
+# everything src.hpo.transformer_hpo imports; the only extra Colab installs
+train = [
+    "torch>=2.9,<3",  # a range, not a pin: Colab's preinstalled CUDA torch must stay (replacing it orphans torchvision and transformers breaks)
+    "transformers>=5.6.2",
+    "psycopg2-binary",  # src/tracking/mlflow_db: Colab reaches the home Postgres through the tunnel
+    "pyyaml>=6.0.0",  # src/config
+    "pydantic>=2.7.0",
+    "statsmodels",  # src/evaluation (imported by the HPO entry point; was undeclared)
+]
+etl = [
+    "aiohttp>=3.13.5",
+    "kagglehub",
+    "xxhash",  # was undeclared
+]
+eval = [
+    "optuna",  # src/evaluation; was undeclared
+    # src/evaluation/hpo_bayes.py's hierarchical models and config P(best) (lazy imports); were
+    # undeclared and never installed, so every MCMC method raised ModuleNotFoundError (2026-10-14)
+    "pymc",
+    "arviz",
+]
+eda = [
+    "marimo>=0.23.3",
+    "altair>=6.1.0",  # every eda/ notebook's charts (eda/_chart_helpers.py and the per-notebook helpers)
+    "datasketch",
+    "plotly>=5.24.0",  # lazy import inside eda/_hpo_helpers.py's exploration map only
+]
+agent = [
+    "langgraph",
+    "langchain",
+    "fastapi>=0.115.0",
+    "pydantic>=2.7.0",
+    "uvicorn[standard]>=0.30.0",
+    "httpx>=0.27.0",
+    "langdetect",
+    "langgraph-checkpoint-sqlite",
+    "langgraph-checkpoint-postgres",
+    "psycopg[binary,pool]",
+    "tenacity",
+]
+test = [
+    "pytest>=9.0",
+    "pytest-cov>=7.0",
+    "pytest-benchmark>=5.0",
+    "pytest-xdist>=3.6",
+    "pytest-asyncio>=0.24",
+    "mongomock>=4.1",
+    "pymongo~=4.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "bench_*.py"]
+# enrichment_node/dispatch_node (agent/nodes.py) are async since the concurrent
+# enrichment fan-out — asyncio_mode="auto" lets `async def test_...`
+# functions run directly without decorating each one individually.
+asyncio_mode = "auto"
+markers = [
+    "benchmark: performance benchmarks (deselect with -m 'not benchmark')",
+    "slow: tests taking >1s on a typical dev machine",
+    "xfail_known_gap: documents a confirmed implementation gap, not a TODO",
+    "requires_mongo: needs the docker-compose mongo service running on localhost:27020",
+    "requires_postgres: needs a reachable NON-production Postgres (ITSM_ENV_FILE -> docker/test_db, localhost:55432); skips otherwise",
+    "integration: needs the live docker mocks and gateway (tests/integration)",
+]
+
+[tool.coverage.run]
+source = ["agent", "app", "lib", "src", "utils"]  # tests/suite.py SOURCE_DIRS
+omit = [
+    "src/tracking/db_migrate.py",  # one-shot MLflow DB migration; requires live Postgres + specific run shapes
+    "src/schema/app.py",  # thin pydantic request/response models, no logic
+    "src/schema/kg.py",  # thin pydantic request/response models, no logic
+]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+exclude_lines = [
+    "if __name__ == .__main__.:",
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+exclude = '(\.venv.*|\.venv)'
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["utils", "src", "lib", "agent", "app"]
+known_third_party = [
+    "mlflow", "sklearn", "numpy", "polars", "scipy",
+    "matplotlib", "joblib", "torch", "transformers",
+    "langchain", "langgraph", "fastapi", "pydantic",
+]
+skip_glob = [".venv*/**", ".venv/**"]
+[tool.pylint.main]
+fail-under = 7.0
+ignore-paths = [
+    "eda/",
+    "docker/",
+    "tests/",
+    ".venv/",
+    ".venv1/",
+]
+ignored-modules = [
+    "torch", "transformers",
+    "langchain", "langgraph",
+    "fastapi", "pydantic",
+]
+[tool.pylint.messages_control]
+disable = [
+    "missing-function-docstring",
+    "missing-module-docstring",
+    "missing-class-docstring",
+    "too-few-public-methods",
+    "too-many-instance-attributes",
+    "import-error",
+]
+[tool.pylint.design]
+# Raised from pylint's defaults (5/5/15) to fit this codebase's ML training/HPO
+# signatures, where each extra arg/local is a named hyperparameter or pipeline
+# intermediate, not incidental complexity. Non-ML code is still expected to stay
+# near the original 5/15 by convention even though this ceiling wouldn't force it.
+# max-branches/max-statements/max-returns/max-bool-expr/max-module-lines are
+# deliberately left at pylint's defaults.
+max-args = 10
+max-locals = 25
+max-positional-arguments = 10
+[tool.marimo.runtime]
+pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+follow_imports = "skip"
+exclude = [
+    "docker/",
+    "tests/",
+    "eda/",
+    "docs/",
+    "scripts/",
+]
+
+[dependency-groups]
+# torch/transformers are the pickled models' runtime. mlflow.pytorch.log_model cannot be given uv_extras, so they live in a default
+# dependency group, which `uv export --no-dev` keeps (only the "dev" group is dropped). Same packages as the `train` extra.
+train = ["torch", "transformers"]
+
+[tool.uv]
+default-groups = ["train"]
+# Every run happens on Linux (WSL / Colab) with Python >= 3.12, so lock for that one environment only (one version per package; the
+# exported pins carry the marker "python_full_version >= '3.12' and sys_platform == 'linux'") instead of resolving for Windows/macOS/3.11.
+environments = ["sys_platform == 'linux' and python_version >= '3.12'"]
+# Pins = the versions INSTALLED IN .venv1 (read with `uv pip freeze --python .venv1/bin/python`, local labels such as +cu130 stripped).
+# MLflow merges the uv export with the versions it pins itself (mlflow, torch, torchvision, cloudpickle) and raises inside log_model on a
+# mismatch, so the lock has to follow the environment, not the other way round. NEVER `uv sync` / `uv run` against .venv1: this lock
+# only records it. After the environment changes, regenerate this block and run `uv lock`.
+# >>> uv pins (generated from the installed training environment, do not edit by hand) >>>
+# Generated 2026-10-19 from 275 installed packages.
+constraint-dependencies = [
+    "aiohappyeyeballs==2.7.1",
+    "aiohttp==3.14.3",
+    "aiosignal==1.4.0",
+    "aiosqlite==0.22.1",
+    "alembic==1.19.2",
+    "altair==6.2.1",
+    "annotated-doc==0.0.5",
+    "annotated-types==0.8.0",
+    "anyio==4.15.1",
+    "arviz==1.3.0",
+    "arviz-base==1.3.1",
+    "arviz-plots==1.3.2",
+    "arviz-stats==1.3.3",
+    "ast-serialize==0.6.0",
+    "astroid==4.0.4",
+    "attrs==26.1.0",
+    "beautifulsoup4==4.15.0",
+    "black==26.5.1",
+    "bleach==6.4.0",
+    "blinker==1.9.0",
+    "blis==1.3.3",
+    "cachetools==7.1.8",
+    "catalogue==2.0.10",
+    "certifi==2026.7.22",
+    "cffi==2.1.1",
+    "charset-normalizer==3.5.1",
+    "click==8.5.0",
+    "cloudpathlib==0.24.0",
+    "cloudpickle==3.1.2",
+    "colorlog==6.12.0",
+    "confection==1.3.3",
+    "cons==0.4.7",
+    "contourpy==1.3.3",
+    "coverage==7.14.1",
+    "crepes==0.9.1",
+    "cryptography==50.0.1",
+    "cuda-bindings==13.0.3",
+    "cuda-pathfinder==1.2.2",
+    "cuda-toolkit==13.0.2",
+    "cycler==0.12.1",
+    "cymem==2.0.13",
+    "databricks-sdk==0.137.0",
+    "datasketch==1.10.0",
+    "defusedxml==0.7.1",
+    "dill==0.4.1",
+    "dnspython==2.8.0",
+    "docker==7.2.0",
+    "docutils==0.23",
+    "duckdb==1.5.4",
+    "etuples==0.3.10",
+    "execnet==2.1.2",
+    "fastapi==0.141.1",
+    "fastjsonschema==2.21.2",
+    "filelock==3.29.0",
+    "flask==3.1.3",
+    "flask-cors==6.0.5",
+    "fonttools==4.64.0",
+    "frozenlist==1.8.0",
+    "fsspec==2026.4.0",
+    "gdown==6.1.0",
+    "gitdb==4.0.12",
+    "gitpython==3.1.62",
+    "google-auth==2.58.0",
+    "graphene==3.4.3",
+    "graphql-core==3.2.12",
+    "graphql-relay==3.2.0",
+    "greenlet==3.5.5",
+    "gunicorn==26.2.0",
+    "h11==0.16.0",
+    "hf-xet==1.5.1",
+    "httpcore==1.0.9",
+    "httptools==0.8.0",
+    "httpx==0.28.1",
+    "huey==3.4.0",
+    "huggingface-hub==1.19.0",
+    "idna==3.19",
+    "importlib-metadata==9.0.1",
+    "iniconfig==2.3.0",
+    "isort==8.0.1",
+    "itsdangerous==2.2.0",
+    "jedi==0.19.2",
+    "jinja2==3.1.6",
+    "joblib==1.6.0",
+    "jsonpatch==1.33",
+    "jsonpointer==3.1.1",
+    "jsonschema==4.26.0",
+    "jsonschema-specifications==2025.9.1",
+    "jupyter-client==8.9.1",
+    "jupyter-core==5.9.1",
+    "jupyterlab-pygments==0.3.0",
+    "kagglehub==1.0.2",
+    "kagglesdk==0.1.30",
+    "kiwisolver==1.5.1",
+    "langchain-core==1.4.7",
+    "langchain-protocol==0.0.17",
+    "langdetect==1.0.9",
+    "langgraph==1.2.5",
+    "langgraph-checkpoint==4.1.1",
+    "langgraph-checkpoint-sqlite==3.1.1",
+    "langgraph-prebuilt==1.1.0",
+    "langgraph-sdk==0.4.2",
+    "langsmith==0.8.15",
+    "lazy-loader==0.6",
+    "librt==0.13.0",
+    "llvmlite==0.49.0",
+    "logical-unification==0.4.7",
+    "loro==1.13.1",
+    "mako==1.4.1",
+    "marimo==0.23.9",
+    "markdown==3.10.2",
+    "markdown-it-py==4.2.0",
+    "markupsafe==3.0.3",
+    "matplotlib==3.11.1",
+    "mccabe==0.7.0",
+    "mdurl==0.1.2",
+    "minikanren==1.0.5",
+    "mistune==3.3.3",
+    "mlflow==3.16.0",
+    "mlflow-skinny==3.16.0",
+    "mlflow-tracing==3.16.0",
+    "mongomock==4.3.0",
+    "mpmath==1.3.0",
+    "msgspec==0.21.1",
+    "multidict==6.8.0",
+    "multipledispatch==1.0.0",
+    "murmurhash==1.0.15",
+    "mypy==2.3.0",
+    "mypy-extensions==1.1.0",
+    "narwhals==2.26.0",
+    "nbclient==0.11.0",
+    "nbconvert==7.17.1",
+    "nbformat==5.10.4",
+    "networkx==3.6.1",
+    "numba==0.67.0",
+    "numpy==2.5.3",
+    "nvidia-cublas==13.1.1.3",
+    "nvidia-cuda-cupti==13.0.85",
+    "nvidia-cuda-nvrtc==13.0.88",
+    "nvidia-cuda-runtime==13.0.96",
+    "nvidia-cudnn-cu13==9.20.0.48",
+    "nvidia-cufft==12.0.0.61",
+    "nvidia-cufile==1.15.1.6",
+    "nvidia-curand==10.4.0.35",
+    "nvidia-cusolver==12.0.4.66",
+    "nvidia-cusparse==12.6.3.3",
+    "nvidia-cusparselt-cu13==0.8.1",
+    "nvidia-ml-py==13.610.43",
+    "nvidia-nccl-cu13==2.29.7",
+    "nvidia-nvjitlink==13.0.88",
+    "nvidia-nvshmem-cu13==3.4.5",
+    "nvidia-nvtx==13.0.85",
+    "opentelemetry-api==1.44.0",
+    "opentelemetry-proto==1.44.0",
+    "opentelemetry-sdk==1.44.0",
+    "opentelemetry-semantic-conventions==0.65b0",
+    "optuna==4.9.0",
+    "orjson==3.11.9",
+    "ormsgpack==1.12.2",
+    "packaging==26.3",
+    "pandas==3.0.5",
+    "pandocfilters==1.5.1",
+    "parso==0.8.7",
+    "pathspec==1.1.1",
+    "patsy==1.0.2",
+    "pillow==12.3.0",
+    "pip==26.1.2",
+    "platformdirs==4.10.0",
+    "playwright==1.61.0",
+    "plotly==6.9.0",
+    "pluggy==1.6.0",
+    "polars==1.44.2",
+    "polars-runtime-32==1.44.2",
+    "ppi-python==0.2.3",
+    "preshed==3.0.13",
+    "prettytable==3.18.0",
+    "propcache==0.5.2",
+    "protobuf==6.33.6",
+    "psutil==7.2.2",
+    "psycopg2-binary==2.9.12",
+    "py-cpuinfo==9.0.0",
+    "py-spy==0.4.2",
+    "pyarrow==25.0.1",
+    "pyasn1==0.6.4",
+    "pyasn1-modules==0.4.2",
+    "pycparser==3.0",
+    "pydantic==2.13.5",
+    "pydantic-core==2.46.5",
+    "pyee==13.0.1",
+    "pygments==2.20.0",
+    "pylint==4.0.6",
+    "pymc==5.27.1",
+    "pymdown-extensions==10.21.3",
+    "pymongo==4.8.0",
+    "pymongoarrow==1.5.2",
+    "pyparsing==3.3.2",
+    "pysocks==1.7.1",
+    "pytensor==2.37.0",
+    "pytest==9.1.0",
+    "pytest-asyncio==1.4.0",
+    "pytest-benchmark==5.2.3",
+    "pytest-cov==7.1.0",
+    "pytest-xdist==3.8.0",
+    "python-dateutil==2.9.0.post0",
+    "python-dotenv==1.2.3",
+    "python-multipart==0.0.32",
+    "pytokens==0.4.1",
+    "pytz==2026.2",
+    "pyyaml==6.0.3",
+    "pyzmq==27.1.0",
+    "referencing==0.37.0",
+    "regex==2026.5.9",
+    "requests==2.34.2",
+    "requests-toolbelt==1.0.0",
+    "rich==15.0.0",
+    "rpds-py==2026.5.1",
+    "safetensors==0.8.0",
+    "scikit-learn==1.9.0",
+    "scipy==1.18.1",
+    "seaborn==0.13.2",
+    "sentinels==1.1.1",
+    "setuptools==70.2.0",
+    "shellingham==1.5.4",
+    "six==1.17.0",
+    "skops==0.14.0",
+    "smart-open==7.6.1",
+    "smmap==5.0.3",
+    "soupsieve==2.8.4",
+    "spacy==3.8.14",
+    "spacy-legacy==3.0.12",
+    "spacy-loggers==1.0.5",
+    "sqlalchemy==2.0.52",
+    "sqlglot==30.11.0",
+    "sqlite-vec==0.1.9",
+    "sqlparse==0.6.0",
+    "srsly==2.5.3",
+    "starlette==1.6.0",
+    "statsmodels==0.14.6",
+    "sympy==1.14.0",
+    "tenacity==9.1.4",
+    "thinc==8.3.13",
+    "threadpoolctl==3.6.0",
+    "tinycss2==1.5.1",
+    "tokenizers==0.22.2",
+    "tomlkit==0.15.0",
+    "toolz==1.2.0",
+    "torch==2.12.0",
+    "torchvision==0.27.0",
+    "tornado==6.5.7",
+    "tqdm==4.68.2",
+    "traitlets==5.15.1",
+    "transformers==5.11.0",
+    "triton==3.7.0",
+    "typer==0.25.1",
+    "typing-extensions==4.16.0",
+    "typing-inspection==0.4.4",
+    "tzdata==2026.2",
+    "urllib3==2.7.0",
+    "uuid-utils==0.16.0",
+    "uvicorn==0.52.4",
+    "uvloop==0.22.1",
+    "vl-convert-python==1.9.0.post1",
+    "wasabi==1.1.3",
+    "watchfiles==1.2.0",
+    "wcwidth==0.8.3",
+    "weasel==1.0.0",
+    "webencodings==0.5.1",
+    "websockets==15.0.1",
+    "werkzeug==3.1.8",
+    "wrapt==2.2.1",
+    "xarray==2026.9.0",
+    "xarray-einstats==0.11.0",
+    "xxhash==3.7.0",
+    "yarl==1.24.5",
+    "zipp==4.1.0",
+    "zstandard==0.25.0",
+]
+# <<< uv pins <<<

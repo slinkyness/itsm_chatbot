@@ -1,0 +1,41 @@
+meta {
+  name: Create Incident — 400 from mock-tickets (empty-string field)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/incidents/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "partner_id": "{{partner_id}}",
+    "channel": "vendor",
+    "description": "",
+    "short_description": "Empty description, non-empty short_description here"
+  }
+}
+
+tests {
+  test("gateway forwards mock-tickets' 400 (Pydantic allows an empty string; the mock's own _require() catches it)", function () {
+    // src/schema/app.py::CreateIncidentRequest.description has no min_length,
+    // so an empty string passes gateway-side validation. docker/mock-tickets
+    // /app.py::_require() then 400s with {"name": "TicketsRestException", ...} --
+    // but agent/http_utils.py::http_error() re-wraps it as `detail: str(e)`,
+    // a plain httpx error string, NOT the mock's original JSON body. This is
+    // itself worth flagging (see tests/bruno/itsm-gateway/README.md) — the
+    // structured TicketsRestException shape never reaches our own caller.
+    expect(res.getStatus()).to.equal(400);
+    const detail = res.getBody().detail;
+    expect(detail).to.be.a("string");
+    expect(detail).to.include("400");
+  });
+}

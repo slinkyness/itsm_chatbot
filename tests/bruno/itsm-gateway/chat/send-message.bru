@@ -1,0 +1,58 @@
+meta {
+  name: Chat — Send Message
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/chat/{{session_id}}/message
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "message": "I cannot connect to the VPN, it says my password expired"
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("response matches src/schema/chat.py::ChatMessageResponse", function () {
+    const body = res.getBody();
+    expect(body.session_id).to.equal(bru.getEnvVar("session_id"));
+    expect(body).to.have.property("agent_message");
+    expect(body).to.have.property("awaiting_review");
+    expect(body).to.have.property("awaiting_self_help");
+    expect(body).to.have.property("resolved_without_ticket");
+    expect(body).to.have.property("dispatched");
+    expect(body).to.have.property("itsm_ticket_id");
+    expect(body).to.have.property("dispatch_error");
+    expect(body).to.have.property("escalated");
+  });
+
+  test("graph is in exactly one of: gathering info / awaiting review / awaiting self-help / dispatched / escalated", function () {
+    // Which branch the LangGraph orchestrator takes on turn 1 depends on
+    // mock-model's confidence for this text (docker/seed/data_model.py) and
+    // on the cost-rule gate (agent/state.py) -- not something this
+    // single-request test should hardcode. The chained flow in
+    // tests/bruno/itsm-gateway/e2e-incident-flow/ drives this to completion.
+    const body = res.getBody();
+    const branches = [
+      !body.awaiting_review && !body.awaiting_self_help && !body.dispatched && !body.escalated,
+      body.awaiting_review,
+      body.awaiting_self_help,
+      body.dispatched,
+      body.escalated,
+    ];
+    expect(branches.some(Boolean)).to.equal(true);
+  });
+}

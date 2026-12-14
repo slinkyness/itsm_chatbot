@@ -1,0 +1,29 @@
+meta {
+  name: Get Ticket Status
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/incidents/{{partner_incident_id}}/status
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("status summary has exactly the fields agent/incidents.py::get_status builds", function () {
+    const result = res.getBody().result;
+    expect(result).to.have.all.keys(
+      "incidentId", "number", "state", "assignment_group",
+      "short_description", "sys_updated_on", "resolved_at"
+    );
+  });
+}

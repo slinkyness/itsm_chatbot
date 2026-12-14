@@ -1,0 +1,53 @@
+meta {
+  name: Create Incident
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/incidents/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "partner_id": "{{partner_id}}",
+    "channel": "vendor",
+    "description": "Some problem with something",
+    "short_description": "There is a complicated problem with the incident rest api - HELP!"
+  }
+}
+
+tests {
+  test("returns 201", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+
+  test("result matches the ticketing system's incident record shape", function () {
+    const record = res.getBody().result;
+    expect(record).to.have.property("incidentId");
+    expect(record).to.have.property("number");
+    expect(record.partnerId).to.equal(bru.getEnvVar("partner_id"));
+    expect(record).to.have.property("partnerIncidentId");
+    expect(record.channel).to.equal("vendor");
+    expect(record.state).to.equal(1);
+  });
+
+  test("category/assignment_group are unset on create (no such field in the contract)", function () {
+    const record = res.getBody().result;
+    expect(record.category).to.equal(null);
+    expect(record.assignment_group).to.equal(null);
+  });
+}
+
+script:post-response {
+  const record = res.getBody().result;
+  bru.setVar("incident_id", record.incidentId);
+  bru.setVar("partner_incident_id", record.partnerIncidentId);
+}

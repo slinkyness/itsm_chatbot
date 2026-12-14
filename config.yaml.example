@@ -1,0 +1,326 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Ticket System Integration — Configuration Template
+#
+# Copy this file to config.yaml and fill in your values.
+#   cp config.yaml.example config.yaml
+#
+# config.yaml is git-ignored and should never be committed.
+#
+# Dev  → base_urls point at Docker mock servers (localhost ports as mapped
+#         in docker-compose.yml)
+# Prod → replace base_urls with real instance URLs
+# ─────────────────────────────────────────────────────────────────────────────
+
+tickets:
+  base_url: http://localhost:8001     # dev: Docker mock-tickets | prod: https://your-ticket-system.company.com
+  auth:
+    type: basic                       # "basic" or "bearer"
+    username: ""                      # set in config.yaml, not here
+    password: ""                      # set in config.yaml, not here
+    token: ""                         # used when type is "bearer"
+  partner_id: ""                      # our own partnerId with the ticketing system, agreed upon with the ticketing-system team
+                                       # -- sent on every Incident REST API call
+
+model:
+  base_url: http://localhost:8002     # dev: Docker mock-model | prod: https://your-model.company.com
+  api_key: ""
+  # Classifier backends a chat session may choose (POST /chat/{id}/message "backend"), for a
+  # model service started with MODEL_MANIFEST_DIR (docker/docker-compose.demo.yml). Empty: no
+  # choice, and /predict requests name no backend.
+  backends: []
+
+# The real generic tf/sh/uh serving stub (docker/model_service/), distinct from
+# `model` above (the mock at docker/mock-model/); both speak the same model-serving contract (`/predict`).
+# Parsed by src/config/app.py but not yet routed to by anything (ModelClient/
+# agent/tools.py::predict_ticket still call model.base_url above) — point
+# model.base_url at this URL directly to actually switch over.
+model_service:
+  base_url: http://localhost:8003     # dev: Docker model_service | prod: https://your-model.company.com
+  api_key: ""
+
+knowledge:
+  base_url: http://localhost:8004     # dev: Docker mock-knowledge | prod: your ServiceNow instance (sn_km_api)
+  auth:
+    username: ""                      # set in config.yaml, not here
+    password: ""                      # set in config.yaml, not here
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+
+# Genuinely external RAG source for the agent's knowledge lookup
+# -- a SharePoint-shaped stub, distinct from knowledge: above (ITSM's own
+# sn_km_api). See docker/mock-external-rag/.
+external_rag:
+  base_url: http://localhost:8006     # dev: Docker mock-external-rag | prod: your SharePoint instance
+  auth:
+    username: ""                      # set in config.yaml, not here
+    password: ""                      # set in config.yaml, not here
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+
+squid:
+  base_url: http://localhost:8005     # dev: Docker mock-squid | prod: https://your-instance.service-now.com
+  auth:
+    username: ""                      # set in config.yaml, not here
+    password: ""                      # set in config.yaml, not here
+  routing_config_name: routing_table  # mock-squid's collection (docker/seed/data_squid.py); "" switches the l1/l2 routing check off
+  group_config_name: ""               # set in config.yaml, not here
+
+# Chat-flow summarization (agent/description.py::_llm_summarize_delta) and
+# clarifying-question generation (_llm_generate_clarifying_question).
+# lib/llm_client.py's
+# LLMClient speaks two wire formats depending on provider:
+#   "anthropic"                              -> Messages API (api_key -> x-api-key header)
+#   "local" | "openai" | "gemini" | "copilot" -> OpenAI-compatible chat/completions
+# Leaving provider empty (or this whole block out) means no LLM is
+# configured -- the agent falls back to the deterministic
+# raw_append/templated strategies with zero network calls, so this section
+# is optional, not a hard runtime dependency.
+#
+# Pick ONE of the blocks below (uncomment it, comment/delete the others):
+
+# -- Local self-hosted (e.g. Ollama's OpenAI-compatible endpoint) — default,
+#    lowest per-turn cost since it's not billed per token. If this box's GPU is
+#    also running HPO trials at the same time,
+#    run Ollama in CPU mode (OLLAMA_NUM_GPU=0) rather than sharing VRAM with them:
+llm:
+  provider: local
+  base_url: http://localhost:11434/v1
+  api_key: ""
+  model: "llama3.1"                   # whatever model is actually pulled locally
+  timeout: 8
+  circuit_breaker_max_failures: 5     # open the breaker after this many consecutive failures
+  circuit_breaker_cooldown_seconds: 30.0
+
+# -- Ollama Cloud (hosted, OpenAI-compatible — same wire shape as "local", no
+#    GPU/CPU contention with local training since inference runs off-box):
+# llm:
+#   provider: local
+#   base_url: https://ollama.com/v1
+#   api_key: ""                       # set in config.yaml, not here
+#   model: "llama3.1"                 # a model available on your Ollama Cloud plan
+#   timeout: 8
+
+# -- Anthropic Claude API:
+# llm:
+#   provider: anthropic
+#   base_url: https://api.anthropic.com
+#   api_key: ""                       # set in config.yaml, not here
+#   model: "claude-haiku-4-5-20251001"  # a small/fast model keeps per-turn latency low
+#   timeout: 8
+
+# -- OpenAI API:
+# llm:
+#   provider: openai
+#   base_url: https://api.openai.com/v1
+#   api_key: ""                       # set in config.yaml, not here
+#   model: "gpt-4o-mini"
+#   timeout: 8
+
+# -- Google Gemini (OpenAI-compatibility layer):
+# llm:
+#   provider: gemini
+#   base_url: https://generativelanguage.googleapis.com/v1beta/openai
+#   api_key: ""                       # set in config.yaml, not here
+#   model: "gemini-2.0-flash"
+#   timeout: 8
+
+# -- GitHub Copilot (OpenAI-compatible chat endpoint, where available):
+# llm:
+#   provider: copilot
+#   base_url: ""                      # your org's Copilot-compatible endpoint
+#   api_key: ""                       # set in config.yaml, not here
+#   model: ""
+#   timeout: 8
+
+# System One: typed, probabilistic answers to fixed questions about a
+# conversation turn (agent/system_one.py::system_one_evaluate), as opposed to
+# the generated text of llm: above. lib/system_one_client.py's
+# SystemOneClient speaks two wire formats depending on provider:
+#   "ollama" | "typesafe" -> POST {base_url}/v1/systemone
+#   "cloudflare"          -> POST {base_url}/accounts/{account_id}/ai/run
+# mode:
+#   "off"     -> no call is ever made. The default; leaving this whole block
+#                out means the same.
+#   "decide"  -> as "observe", and the answer to one question set is acted on:
+#                which option a customer's reply to a closed question chooses
+#                (agent/answers.py; agent.answer_readers below sets the order).
+#   "observe" -> each answer is recorded next to the outcome of the node's
+#                existing rule (log_path below). The conversation and the
+#                routing are unchanged.
+# mode governs the agent's own questions only. The same provider settings are
+# also read by the System One classifier (src/model/system_one_service.py,
+# src/evaluation/agent_system_one.py), which is started deliberately and
+# calls the provider whatever mode says. The benchmark does not use `timeout`
+# either: that value is sized for a user's turn (see its --timeout).
+# base_url must be the provider's own endpoint. The client works against any
+# server that answers /v1/systemone, including sites that resell access under
+# the model's name without being the vendor.
+#
+# Pick ONE of the blocks below (uncomment it, comment/delete the others):
+
+# -- Local Ollama (>= 0.35) serving an open-weight model — no text leaves the
+#    machine. `ollama pull tev1` first (tev1:0.8b is the small variant; nimble
+#    needs about 10 GB of memory). Same server and port as llm: above.
+#    The server unloads an idle model after five minutes unless
+#    OLLAMA_KEEP_ALIVE says otherwise, so the first call after a pause also
+#    pays for loading it and can exceed `timeout`. A request that does not fit
+#    the model's context window is answered with 400, never cut short.
+system_one:
+  mode: "off"                         # "off" | "observe" | "decide"
+  provider: ollama
+  base_url: http://localhost:11434
+  api_key: ""
+  model: "tev1"
+  timeout: 5
+  circuit_breaker_max_failures: 5
+  circuit_breaker_cooldown_seconds: 30.0
+  log_path: ""                        # "" -> data/system_one_events.jsonl
+
+# -- Jev through Cloudflare Workers AI (external service — send only text that
+#    may leave your deployment). The served version is reported in each
+#    response and recorded per event; the "typesafe/jev" name cannot be pinned:
+# system_one:
+#   mode: "off"
+#   provider: cloudflare
+#   base_url: https://api.cloudflare.com/client/v4
+#   account_id: ""                    # set in config.yaml, not here
+#   api_key: ""                       # Cloudflare API token — set in config.yaml, not here
+#   model: "typesafe/jev"
+#   timeout: 5
+
+# -- Jev through TypeSafe's own API (external service, early access):
+# system_one:
+#   mode: "off"
+#   provider: typesafe
+#   base_url: https://api.typesafe.ai
+#   api_key: ""                       # set in config.yaml, not here
+#   model: "jev-1.13.0"               # a fixed version, not the "jev-latest" alias
+#   timeout: 5
+
+# -- A generative LLM on local Ollama answering the same typed questions
+#    (lib/system_one_llm_adapter.py; thesis Appendix D, the generative arm).
+#    Not a typed decision model: its probabilities are the ones the LLM states.
+#    Each request writes a whole JSON object, so allow far more than 5 s:
+# system_one:
+#   mode: "off"
+#   provider: llm_adapter
+#   base_url: http://localhost:11434
+#   api_key: ""
+#   model: "llama3.2:3b"
+#   timeout: 60
+
+# MLflow tracking URI for the gateway/model_service side — see
+# src/tracking/mlflow_db.py::resolve_tracking_uri(). Leave tracking_uri empty for now
+# (training-side code still connects directly via src/tracking/mlflow_db.py's
+# build_pg_uri()/.env); once MLflow is moved to its own docker image,
+# set this to that server's URL (e.g. http://mlflow:5000) and resolve_tracking_uri()
+# will prefer it automatically.
+mlflow:
+  tracking_uri: ""
+
+# FeedbackEvent sink (draft_rejected/dispatch_failed/dispatch_succeeded/
+# routing_corrected/classification_failed/self_help_*/session_abandoned)
+# for the automated feedback loop. Which backend is used
+# follows checkpointer.kind below (see agent/feedback_log.py's module
+# docstring): memory/sqlite -> the JSONL file at log_path (empty -> built-in
+# default, data/feedback_events.jsonl); postgres -> the same Postgres
+# instance the checkpointer connects to, under its own postgres_schema (a
+# shared local JSONL file is the wrong sink once more than one process can be
+# writing concurrently) -- log_path is ignored in that case.
+feedback:
+  log_path: ""
+  postgres_schema: agent_feedback
+  # Redact PII (src/tracking/pii.py) from any text stored for retraining.
+  # Leave on; pii_names only switches the heuristic person-name step.
+  pii_redaction: true
+  pii_names: true
+  # Guarded second PII pass with a LOCAL model (src/tracking/pii.py::PIIScrubber),
+  # used by scripts/export_training_candidates.py (chosen 2026-10-18 when the
+  # retraining logs' PII handling was settled). Never a hosted API: the URL must
+  # be loopback, host.docker.internal or a private-network IP. Default is the
+  # CPU-only compose Ollama (port 11435); beside a training run use a 2-thread
+  # variant (Modelfile `PARAMETER num_thread 2`). "" = off, then the export
+  # needs --pattern-only.
+  pii_llm_model: llama3.2:3b
+  pii_llm_base_url: http://localhost:11435/v1
+  pii_llm_timeout: 120
+
+# Append-only JSONL log of per-node TimingEvents (latency benchmarking), the
+# same plain-file pattern as feedback: above. Empty log_path means
+# agent/timing_log.py's built-in default (data/timing_events.jsonl).
+timing:
+  log_path: ""
+
+# Checkpointer backend for the LangGraph orchestrator's conversation state.
+#   memory   -> MemorySaver, lost on process restart — fine for a local dev
+#               loop, but NOT recommended for any deployment left running:
+#               conversation state (and any in-flight interrupt) is gone on
+#               restart. The test suite always forces "memory" regardless of
+#               this setting (see tests/conftest.py), so this recommendation
+#               only affects real runs.
+#   sqlite   -> SqliteSaver, durable across restarts, single-process only —
+#               the recommended default for a single deployed gateway process
+#               or the local scripts/chat_repl.py dev REPL. Not safe for
+#               concurrent deployments (SQLite serializes writes).
+#   postgres -> PostgresSaver, the only correct choice once more than one
+#               conversation can be in flight concurrently (multiple uvicorn
+#               workers/pods) — reuses the MLflow Postgres instance
+#               (src/tracking/mlflow_db.py::build_pg_uri()) under its own schema, not
+#               colocated with MLflow's own tables
+checkpointer:
+  kind: sqlite
+  sqlite_path: data/checkpoints.sqlite
+  postgres_schema: langgraph_checkpoints
+
+# The agent's gate and the clarification turn cap for agent/graph.py's routing
+# decisions (route_after_clarification, route_after_classification). The only
+# gate is Chow's cost rule (agent/state.py::confidence_threshold): a head is
+# accepted when its temperature-scaled top probability reaches
+# 1 - question_cost x factor. question_cost must be above 0; 0.5 states that one
+# question costs half a wrong label, and the factors price a wrong queue
+# (helpdesk) and a wrong component (bug reports) at twice that. Leaving this
+# block out keeps these defaults. src/evaluation/agent_kpi.py's --thresholds flag
+# overrides them per run for a completion-vs-precision sweep.
+agent:
+  question_cost: 0.5
+  question_cost_factors:
+    queue: 0.5
+    l2: 0.5
+  # One temperature per classifier and head, keyed "<corpus>/<backend>": fitted on the
+  # half of each classifier's held-out training tickets that sets the gate, by the
+  # negative log-likelihood of the correct class.
+  calibration_temperatures:
+    multi_lang/xlmr: {type: 1.39, priority: 1.49, queue: 1.38}
+    multi_lang/mbert: {type: 1.35, priority: 1.59, queue: 1.49}
+    multi_lang/tfidf: {type: 0.78, priority: 2.49, queue: 0.76}
+    multi_lang/byt5: {type: 1.12, priority: 1.15, queue: 1.09}
+    linux_bugs/mbert: {priority: 1.07, l1: 1.32, l2: 1.26}
+  max_clarification_turns: 5
+  min_words_before_options: 30        # a shorter description is asked to be filled out first, once
+  question_options: 3                 # labels offered per closed question
+  self_help_min_relevance: 0.5        # placeholder: the mock services score 0.40 to 0.58
+  answer_readers: [system_one, llm, match]   # who reads a reply to a closed question, in order
+
+# Auth/CORS posture for app/main.py's FastAPI gateway (app/auth.py). Every
+# router it mounts creates real ITSM tickets or drives the orchestrator —
+# api_key empty disables the check (dev/test only, and logs a startup
+# warning when it does); set it for any deployment reachable outside a
+# trusted local network. allowed_origins replaces the previous wildcard "*"
+# CORS policy -- list the real frontend origin(s) actually calling this
+# gateway.
+gateway:
+  api_key: ""                         # set in config.yaml, not here
+  allowed_origins:
+    - http://localhost:8000
+    - http://127.0.0.1:8000
+  turn_deadline_seconds: 20.0         # hard wall-clock budget for one chat turn (agent/chat.py)
+  # GET /chat/{id}/trace and POST /chat/compare for the demo page (/chat-ui/demo.html). They
+  # expose every session's internal state to anyone with its id: local demos only.
+  demo_trace: false
+
+# Voice mode (agent/voice.py). provider "" keeps it off: the graph is the text graph and
+# agent/voice.py is not imported. "stub" is the deterministic, fixture-backed provider (no speech
+# model): stub_fixtures is a JSON object {audio_ref: transcript}. Any other value is refused.
+voice:
+  provider: ""
+  stub_fixtures: ""

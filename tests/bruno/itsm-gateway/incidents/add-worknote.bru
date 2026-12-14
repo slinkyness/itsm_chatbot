@@ -1,0 +1,36 @@
+meta {
+  name: Add Worknote
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}/incidents/{{partner_incident_id}}/worknotes
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "worknote": "External system:\nBruno test worknote — internal-only"
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("worknote was appended with element=work_notes", function () {
+    const record = res.getBody().result;
+    const notes = record.worknotes || [];
+    const last = notes[notes.length - 1];
+    expect(last.element).to.equal("work_notes");
+    expect(last.value).to.include("Bruno test worknote");
+  });
+}

@@ -1,0 +1,26 @@
+# Opt-in override: lets the containerised Ollama use the GPU.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d ollama     # from WSL
+#
+# docker-compose.yml keeps the service CPU-only, so that it never takes VRAM
+# from a training run. A System One model on the CPU takes close to a minute per
+# reply on this machine, against about a second on the GPU; use this override
+# when that matters and the card has room (tev1:0.8b needs about 1 GB).
+# Go back to CPU with the plain `docker compose up -d ollama`.
+#
+# Needs the NVIDIA container runtime (Docker Desktop on WSL2 provides it).
+services:
+  ollama:
+    environment:
+      # Overrides the base file's "0" (no layers on the GPU): -1 lets Ollama
+      # place as many layers as fit.
+      OLLAMA_NUM_GPU: "-1"
+      # No context setting here: tev1's own Modelfile fixes num_ctx at 2050, and
+      # /v1/systemone refuses a longer prompt rather than truncating it.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

@@ -1,0 +1,55 @@
+#!/bin/sh
+# Refuse a commit whose staged files import or name a private file (the entries under the
+# "Private working files" block of .git/info/exclude), or that force-adds a private file.
+# Install: cp .github/hooks/pre-commit .git/hooks/pre-commit
+# Bypass for a deliberate exception: git commit --no-verify
+
+root=$(git rev-parse --show-toplevel)
+excl="$root/.git/info/exclude"
+[ -f "$excl" ] || exit 0
+
+private=$(awk '/Private working files/{f=1; next} f && /^\// {print}' "$excl" | tr -d '\r')
+[ -n "$private" ] || exit 0
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged" ] || exit 0
+
+# Names to look for: the file name and the dotted module path (.py), plus the bare module name only when it
+# is distinctive (contains an underscore), so common words such as `testing` (np.testing) do not match.
+needles=$(printf '%s\n' "$private" | while read -r p; do
+  p=${p#/}; p=${p%/}
+  case "$p" in *'*'*) p=${p%%\**} ;; esac
+  [ -n "$p" ] || continue
+  b=$(basename "$p")
+  case "$b" in
+    *.py)
+      printf '%s\n' "$b" "$(printf '%s' "${p%.py}" | tr '/' '.')"
+      case "${b%.py}" in *_*) printf '%s\n' "${b%.py}" ;; esac ;;
+    *) case "$b" in *_*|*.*) printf '%s\n' "$b" ;; esac ;;
+  esac
+done | sort -u | grep -v '^$')
+
+fail=0
+for f in $staged; do
+  for p in $private; do
+    pp=${p#/}; pp=${pp%/}
+    case "$f" in $pp|$pp/*) echo "pre-commit: '$f' is a private file (.git/info/exclude: $p)"; fail=1 ;; esac
+  done
+  case "$f" in *.py|*.md|*.ipynb|*.toml|*.yml|*.yaml|*.sh|*.txt|*.cfg|*.ini) ;; *) continue ;; esac
+  content=$(git show ":$f" 2>/dev/null) || continue
+  for n in $needles; do
+    hits=$(printf '%s\n' "$content" | grep -nwF -- "$n" | head -3)
+    if [ -n "$hits" ]; then
+      echo "pre-commit: '$f' names private '$n':"
+      printf '%s\n' "$hits" | sed 's/^/    /'
+      fail=1
+    fi
+  done
+done
+
+if [ "$fail" -ne 0 ]; then
+  echo "pre-commit: commit refused. Describe private files instead of naming them, keep code that"
+  echo "imports them private too (add it to .git/info/exclude), or use --no-verify for an exception."
+  exit 1
+fi
+exit 0

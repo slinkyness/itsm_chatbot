@@ -1,0 +1,26 @@
+meta {
+  name: Verify L1/L2 Support-Org Routing (Squid)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/squid/routing-check?l1=Network&l2=VPN
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+}
+
+tests {
+  test("responds (200 with data, or 404 CONFIG_NOT_FOUND if cfg.squid.routing_config_name is unset)", function () {
+    // src/schema/app.py::SquidConfig.routing_config_name has no default value
+    // wired in config.yaml.example -- the ITSM-integration contract migration
+    // marks it "TBD, not specified anywhere yet". This route is
+    // real and buildable but the query construction is a documented
+    // placeholder, so both outcomes are valid until that config lands.
+    expect([200, 404]).to.include(res.getStatus());
+  });
+}

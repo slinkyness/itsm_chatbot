@@ -1,0 +1,32 @@
+meta {
+  name: List Assignment Groups (Squid-backed)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/support/groups?limit=50
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("result is Squid's data array (Squid API)", function () {
+    // cfg.squid.group_config_name is a placeholder in config.yaml.example
+    // ("" by default) -- if unset, mock-squid 404s with CONFIG_NOT_FOUND and
+    // agent/support.py maps it straight through via http_error(). Accept
+    // either shape so this collection runs against an unconfigured mock too.
+    const status = res.getStatus();
+    if (status === 200) {
+      expect(res.getBody().result).to.be.an("array");
+    }
+  });
+}

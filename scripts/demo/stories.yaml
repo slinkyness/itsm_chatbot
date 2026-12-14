@@ -1,0 +1,210 @@
+# Demo stories: hand-written tickets in the style of the helpdesk corpus (multi_lang).
+#
+# None of this text comes from the corpus or the test split: the corpus is not redistributable,
+# and the test tickets are reserved for evaluation. scripts/demo/record_demo.py plays each
+# story against a running gateway, with the scripted customer of the KPI harness
+# (src/evaluation/agent_simulated_user.py) answering the assistant's questions, and checks that the
+# conversation ends the way `expect` says. The gold labels only tell that customer what it
+# knows; nothing is scored against them.
+#
+# Fields:
+#   variant   complete | terse | drip   how much text each customer turn releases
+#   answers   knows | partial | none    what the customer can say when asked
+#   self_help accept | decline          the answer to a self-help offer
+#   manual    submit | decline          the answer to "submit it as it is?" after an escalation
+#   edit      {find, replace}           the customer corrects this text in the draft, then submits it
+#   backend   classifier for the session (record_demo.py --backend overrides it)
+#   compare   also classify the first message with every backend (POST /chat/compare)
+#   expect    outcome (dispatched | dispatched_manual | resolved_without_ticket | escalated),
+#             optional asked (a closed question was asked), language, min_turns, ticket_contains
+#             (text the filed description must hold)
+
+stories:
+  - id: S1
+    title: A clear incident goes straight to a ticket
+    language: en
+    text: >-
+      Since this morning the VPN client on my laptop disconnects every few minutes and I
+      cannot reach the internal file server or the CRM. Colleagues in the same office have
+      the same problem, so it does not look like my machine. We have a customer presentation
+      at two o'clock and need the CRM data for it.
+    gold: {type: Incident, priority: high, queue: Technical Support}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: tfidf
+    expect: {outcome: dispatched}
+
+  - id: S2
+    title: An unsure classifier asks a closed question
+    language: en
+    text: >-
+      Hello, I noticed two charges on my credit card for the same subscription this month and
+      the invoice also shows a different plan than the one we agreed on. Could you check what
+      happened and correct it?
+    gold: {type: Request, priority: medium, queue: Billing and Payments}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: tfidf
+    expect: {outcome: dispatched, asked: true}
+
+  - id: S3
+    title: A one-line message is asked for more detail first
+    language: en
+    text: >-
+      Printer not working. The shared printer on the third floor shows a paper jam although
+      nothing is stuck inside. Since this morning nobody in our team can print the delivery
+      notes for today's orders.
+    gold: {type: Incident, priority: medium, queue: IT Support}
+    variant: drip
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: tfidf
+    expect: {outcome: dispatched, min_turns: 2}
+
+  - id: S4
+    title: A German ticket is answered in German
+    language: de
+    text: >-
+      Seit dem Update gestern kann ich mich nicht mehr im Kundenportal anmelden. Das Passwort
+      wird als falsch angezeigt, obwohl ich es zweimal zurückgesetzt habe. Bitte um schnelle
+      Hilfe, da ich heute noch Rechnungen freigeben muss.
+    gold: {type: Incident, priority: high, queue: Technical Support}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: xlmr
+    expect: {outcome: dispatched, language: de}
+
+  - id: S5
+    title: A knowledge-base article solves it without a ticket
+    language: en
+    text: >-
+      How do I reset my password for the customer portal? I forgot it and would like to set a
+      new one myself without waiting for support. Is there a self-service option for this on
+      the login page?
+    gold: {type: Request, priority: low, queue: Customer Service}
+    variant: complete
+    answers: knows
+    self_help: accept
+    manual: submit
+    backend: tfidf
+    expect: {outcome: resolved_without_ticket}
+
+  - id: S6
+    title: The customer cannot answer, the assistant hands over honestly
+    language: en
+    text: >-
+      Something is wrong with our account, things have not been working the way they should
+      since last week and we are not sure who to ask about it.
+    gold: {type: Problem, priority: medium, queue: General Inquiry}
+    variant: complete
+    answers: none
+    self_help: decline
+    manual: submit
+    backend: tfidf
+    expect: {outcome: dispatched_manual}
+
+  - id: S7
+    title: The same ticket through every classifier
+    language: en
+    text: >-
+      Hello, I noticed two charges on my credit card for the same subscription this month and
+      the invoice also shows a different plan than the one we agreed on. Could you check what
+      happened and correct it?
+    gold: {type: Request, priority: medium, queue: Billing and Payments}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: xlmr
+    compare: true
+    expect: {outcome: dispatched}
+
+  # German and French stories, so that the demo shows the languages the partner's tickets are
+  # mostly written in. Their replies are in the ticket's language only when a language model is
+  # configured (agent/translation.py); without one the assistant answers in English, and the
+  # filed ticket text stays in the customer's language either way.
+  - id: S8
+    title: Un incident clair en français va directement au ticket
+    language: fr
+    text: >-
+      Depuis ce matin, l'application de messagerie se ferme dès que j'ouvre une pièce jointe
+      PDF. Le problème touche tout le service comptabilité, sur plusieurs postes différents. Nous
+      devons envoyer les relevés de fin de mois aux clients aujourd'hui et ne pouvons plus
+      consulter les documents reçus.
+    gold: {type: Incident, priority: high, queue: Technical Support}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: xlmr
+    expect: {outcome: dispatched, language: fr}
+
+  - id: S9
+    title: Ein deutsches Ticket mit unsicherer Einordnung, die Rückfrage wird beantwortet
+    language: de
+    text: >-
+      Guten Tag, auf unserer letzten Rechnung ist eine Lizenz aufgeführt, die wir im Sommer
+      gekündigt haben. Außerdem wurde der Betrag zweimal von unserem Konto abgebucht. Können Sie
+      das prüfen und uns eine korrigierte Rechnung schicken?
+    gold: {type: Request, priority: medium, queue: Billing and Payments}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: xlmr
+    expect: {outcome: dispatched, asked: true, language: de}
+
+  - id: S10
+    title: Un ticket français donné par petits morceaux
+    language: fr
+    text: >-
+      Le scanner réseau ne fonctionne plus. Quand on lance une numérisation, l'écran affiche une
+      erreur de connexion au dossier partagé. Cela dure depuis la mise à jour du serveur de
+      fichiers hier soir et bloque l'enregistrement des contrats signés.
+    # Technical Support: the demo bundle's XLM-R does not offer IT Support for this text, and a
+    # customer who knows only IT Support answers "none of these" and is handed over (S6 and S11 show that).
+    gold: {type: Incident, priority: medium, queue: Technical Support}
+    variant: drip
+    answers: knows
+    self_help: decline
+    manual: submit
+    backend: xlmr
+    expect: {outcome: dispatched, language: fr, min_turns: 2}
+
+  - id: S11
+    title: Die Kundin kann die Rückfragen nicht beantworten, der Assistent übergibt
+    language: de
+    text: >-
+      Bei uns funktioniert seit letzter Woche einiges nicht mehr so wie vorher, und wir wissen
+      nicht genau, an wen wir uns damit wenden sollen. Können Sie sich das bitte ansehen?
+    gold: {type: Problem, priority: medium, queue: General Inquiry}
+    variant: complete
+    answers: none
+    self_help: decline
+    manual: submit
+    backend: xlmr
+    expect: {outcome: dispatched_manual, language: de}
+
+  - id: S12
+    title: The customer corrects the draft before it is filed
+    language: en
+    text: >-
+      The booking display at meeting room 204 has shown wrong times since the software update
+      yesterday. The room appears as free although it is booked, so two teams met there this
+      morning. Restarting the display did not change anything.
+    gold: {type: Incident, priority: medium, queue: Technical Support}
+    variant: complete
+    answers: knows
+    self_help: decline
+    manual: submit
+    # The customer mistyped the room number and notices it in the draft.
+    edit: {find: "204", replace: "240"}
+    backend: tfidf
+    expect: {outcome: dispatched, asked: true, ticket_contains: "meeting room 240"}

@@ -1,0 +1,43 @@
+meta {
+  name: Add Attachment
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/incidents/{{partner_incident_id}}/attachments
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "attachments": [
+      {
+        "fileName": "picture_of_the_problem.png",
+        "content_type": "image/png",
+        "content": "c25lYWt5"
+      }
+    ]
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("attachment was stored with a download_url", function () {
+    const record = res.getBody().result;
+    const atts = record.attachments || [];
+    const last = atts[atts.length - 1];
+    expect(last.filename).to.equal("picture_of_the_problem.png");
+    expect(last.content_type).to.equal("image/png");
+    expect(last).to.have.property("download_url");
+  });
+}

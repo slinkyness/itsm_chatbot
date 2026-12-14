@@ -1,0 +1,42 @@
+meta {
+  name: E2E 02b — Decline Self-Help
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/chat/{{e2e_session_id}}/self-help
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "resolved": false
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+script:post-response {
+  // Declining self-help (resolved=false) should push the graph on toward
+  // classification/review rather than closing the conversation out —
+  // the self-help offer's no-path.
+  const body = res.getBody();
+  if (body.awaiting_review) {
+    bru.setNextRequest("E2E 03 — Approve Review");
+  } else if (body.escalated) {
+    throw new Error("Graph escalated after declining self-help instead of proceeding to review.");
+  } else {
+    bru.setNextRequest("E2E 02 — Answer Clarification");
+  }
+}

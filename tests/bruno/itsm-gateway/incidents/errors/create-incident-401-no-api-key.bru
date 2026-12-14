@@ -1,0 +1,38 @@
+meta {
+  name: Create Incident — 401 without X-API-Key
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/incidents/
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "partner_id": "{{partner_id}}",
+    "channel": "vendor",
+    "description": "Auth probe — no X-API-Key header sent",
+    "short_description": "Auth probe request with no X-API-Key header at all"
+  }
+}
+
+tests {
+  test("401 if gateway.api_key is configured, 201 if auth is disabled (mock default)", function () {
+    // app/auth.py::require_api_key is a no-op when cfg.gateway.api_key == ""
+    // (the shipped config.yaml.example / mock default). Whether this run
+    // actually exercises the 401 path depends on how the gateway under test
+    // was configured -- see tests/bruno/itsm-gateway/README.md "Auth modes".
+    const status = res.getStatus();
+    expect([401, 201]).to.include(status);
+    if (status === 401) {
+      expect(res.getBody().detail).to.include("X-API-Key");
+    }
+  });
+}

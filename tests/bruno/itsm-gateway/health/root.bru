@@ -1,0 +1,26 @@
+meta {
+  name: Root — service info
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("reports the configured downstream service urls", function () {
+    const body = res.getBody();
+    expect(body).to.have.property("service");
+    expect(body).to.have.property("tickets");
+    expect(body).to.have.property("model");
+    expect(body).to.have.property("knowledge");
+    expect(body).to.have.property("docs");
+  });
+}

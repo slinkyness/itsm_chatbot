@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket Assistant Demo</title>
+<!--
+  Demo page for the ticket assistant: the chat on the left, what the graph ran and decided on
+  the right (GET /chat/{id}/trace, gateway.demo_trace), the same description through every
+  classifier (POST /chat/compare) and the ticket that reached the ticketing system.
+
+  Live:   served by the gateway at /chat-ui/demo.html.
+  Replay: demo.html?replay=<recording.json> plays a recording made by scripts/demo/record_demo.py
+          with no backend at all, so the page can be hosted as a static file.
+-->
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef0f3; --text: #1b1f24; --muted: #5b6470;
+    --line: #d9dde3; --accent: #0b63c5; --accent-text: #ffffff; --user: #0b63c5; --agent: #eef0f3;
+    --ok: #0072b2; --confirmed: #009e73; --wait: #b77700; --bad: #c4470a; --tick: #1b1f24;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111418; --surface: #181c21; --surface-2: #222830; --text: #e6e9ed; --muted: #9aa4b0;
+      --line: #2e353e; --accent: #4c9bf0; --accent-text: #0b0d10; --user: #2f6fb8; --agent: #222830;
+      --ok: #56b4e9; --confirmed: #3cc39a; --wait: #e8b042; --bad: #f08a4b; --tick: #e6e9ed;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111418; --surface: #181c21; --surface-2: #222830; --text: #e6e9ed; --muted: #9aa4b0;
+    --line: #2e353e; --accent: #4c9bf0; --accent-text: #0b0d10; --user: #2f6fb8; --agent: #222830;
+    --ok: #56b4e9; --confirmed: #3cc39a; --wait: #e8b042; --bad: #f08a4b; --tick: #e6e9ed;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+  header h1 { font-size: 17px; margin: 0 8px 0 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  code { font-family: var(--mono); font-size: 12px; }
+  select, input, button { font: inherit; color: inherit; }
+  select, input[type="text"] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  button { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+  button.danger { background: var(--bad); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; padding: 16px; height: calc(100vh - 58px); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } }
+  section, aside { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; }
+  #log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-height: 300px; }
+  .msg { max-width: 85%; padding: 8px 12px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .user { align-self: flex-end; background: var(--user); color: #fff; }
+  .agent { align-self: flex-start; background: var(--agent); }
+  .system { align-self: center; font-size: 13px; color: var(--muted); text-align: center; }
+  .actions { display: none; gap: 8px; padding: 0 14px 10px; flex-wrap: wrap; }
+  form#composer, #replay-bar { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  form#composer input { flex: 1; min-width: 0; }
+  form#edit-form { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 10px; }
+  form#edit-form[hidden], #edit[hidden] { display: none; }
+  form#edit-form textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; color: inherit; min-height: 7em; resize: vertical; }
+  #replay-bar select { flex: 1; min-width: 0; }
+  nav.tabs { display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+  nav.tabs button { background: transparent; color: var(--muted); border-radius: 8px 8px 0 0; }
+  nav.tabs button[aria-selected="true"] { color: var(--text); background: var(--surface-2); }
+  .tab { display: none; overflow-y: auto; padding: 14px; flex: 1; }
+  .tab.active { display: block; }
+  .note { color: var(--muted); font-size: 13px; }
+  ol.pipeline { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0 0 12px; }
+  ol.pipeline li { font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+  ol.pipeline li.ran { background: var(--surface-2); color: var(--text); border-color: var(--ok); }
+  ol.pipeline li.last { outline: 2px solid var(--ok); }
+  ol.pipeline li.waiting { border-color: var(--wait); color: var(--wait); animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
+  dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0 0 12px; font-size: 13px; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; }
+  .description { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 0 0 12px; white-space: pre-wrap; }
+  .head { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .head-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .chip { font-size: 12px; padding: 1px 8px; border-radius: 999px; color: #fff; }
+  .st-accepted { background: var(--ok); } .st-confirmed { background: var(--confirmed); }
+  .st-asked, .st-open { background: var(--wait); } .st-unconfirmed { background: var(--bad); }
+  .gates { font-size: 12px; color: var(--muted); }
+  .gates .fail { color: var(--bad); font-weight: 600; }
+  .bar-row { display: grid; grid-template-columns: minmax(0, 9em) 1fr 3.2em; gap: 8px; align-items: center; font-size: 13px; margin: 3px 0; }
+  .bar-row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar { position: relative; height: 10px; background: var(--surface-2); border-radius: 5px; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--ok); border-radius: 5px; }
+  .bar .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--tick); }
+  .bar-row .pct { text-align: right; font-variant-numeric: tabular-nums; }
+  .options { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  table.compare { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.compare th, table.compare td { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; vertical-align: top; }
+  table.compare td .mini { height: 6px; background: var(--surface-2); border-radius: 3px; margin-top: 3px; position: relative; }
+  table.compare td .mini span { position: absolute; inset: 0 auto 0 0; background: var(--ok); border-radius: 3px; }
+  .ticket dt { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .ticket dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ticket assistant</h1>
+  <span class="sub">session <code id="session-id"></code></span>
+  <span class="spacer"></span>
+  <span id="mode-badge" class="badge">live</span>
+  <label id="backend-wrap" class="sub">Classifier
+    <select id="backend" aria-label="Classifier backend"></select>
+  </label>
+  <button id="new-session" class="secondary" type="button">New conversation</button>
+</header>
+<main>
+  <section aria-label="Conversation">
+    <div id="log" aria-live="polite"></div>
+    <div id="self-help" class="actions">
+      <button type="button" id="self-help-yes">Yes, that solved it</button>
+      <button type="button" class="danger" id="self-help-no">No, create a ticket</button>
+    </div>
+    <div id="review" class="actions">
+      <button type="button" id="approve">Approve draft</button>
+      <button type="button" class="secondary" id="edit">Edit ticket</button>
+      <button type="button" class="danger" id="reject">Reject draft</button>
+    </div>
+    <form id="edit-form" hidden autocomplete="off">
+      <input id="edit-title" type="text" aria-label="Ticket title">
+      <textarea id="edit-description" aria-label="Ticket description"></textarea>
+      <div class="actions" style="display:flex;padding:0">
+        <button type="submit">Submit edited ticket</button>
+        <button type="button" class="secondary" id="edit-cancel">Cancel</button>
+      </div>
+    </form>
+    <form id="composer" autocomplete="off">
+      <input id="text" type="text" placeholder="Describe your issue..." aria-label="Message">
+      <button id="send" type="submit">Send</button>
+    </form>
+    <div id="replay-bar" hidden>
+      <select id="story" aria-label="Recorded story"></select>
+      <button type="button" id="step" class="secondary">Next step</button>
+      <button type="button" id="play">Play</button>
+    </div>
+  </section>
+  <aside aria-label="What the assistant did">
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="trace" aria-selected="true">Trace</button>
+      <button type="button" role="tab" data-tab="compare" aria-selected="false">Compare classifiers</button>
+      <button type="button" role="tab" data-tab="ticket" aria-selected="false">Ticket</button>
+    </nav>
+    <div id="tab-trace" class="tab active" role="tabpanel">
+      <p class="note" id="trace-note">Send a message to see what the assistant runs and decides.</p>
+      <ol class="pipeline" id="pipeline"></ol>
+      <dl class="facts" id="facts"></dl>
+      <p class="description" id="description" hidden></p>
+      <div id="heads"></div>
+    </div>
+    <div id="tab-compare" class="tab" role="tabpanel">
+      <p class="note">The current description through every classifier the deployment offers. The bar is the top label's probability; the chip says whether that classifier alone would have cleared the gates.</p>
+      <button type="button" id="compare-run">Compare on the current description</button>
+      <div id="compare-out"></div>
+    </div>
+    <div id="tab-ticket" class="tab" role="tabpanel">
+      <p class="note" id="ticket-note">No ticket yet. Once the assistant dispatches, the incident it sent to the ticketing system shows here.</p>
+      <dl class="ticket" id="ticket-out"></dl>
+    </div>
+  </aside>
+</main>
+
+<script>
+"use strict";
+// Graph nodes in workflow order (agent/graph.py), with the names the panel shows.
+const NODES = [
+  ["clarification", "Understand"], ["classification", "Classify"], ["enrichment", "Look up KB"],
+  ["self_help_present", "Offer self-help"], ["self_help_review", "Wait: self-help"],
+  ["draft", "Draft ticket"], ["human_review", "Wait: approval"], ["draft_rejected", "Ask what to change"],
+  ["dispatch", "Create ticket"], ["escalation", "Escalate"], ["manual_review", "Wait: submit as is"],
+];
+const STATUS_TEXT = {
+  accepted: "accepted", open: "unsure", asked: "asked", confirmed: "confirmed by customer", unconfirmed: "still open",
+};
+const YES_RE = /^(y|yes|yep|ja|oui|si|sí)[.!]?$/i;
+const NO_RE = /^(n|no|nope|nein|non)[.!]?$/i;
+
+const $ = (id) => document.getElementById(id);
+const log = $("log"), textEl = $("text"), sendBtn = $("send");
+const params = new URLSearchParams(location.search);
+const replayUrl = params.get("replay");
+
+// crypto.randomUUID exists only over https or on localhost; a page opened over http from another
+// machine builds the same version 4 id from getRandomValues.
+function newSessionId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+let sessionId = newSessionId();
+let awaiting = null;          // null | "self_help" | "review"
+let manual = false;
+let started = false;          // first message sent: the backend is fixed from then on
+let lastTrace = null;
+let traceEnabled = true;
+let draftTicket = null;       // { title, description } of the ticket awaiting review
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") node.className = v; else if (k === "style") node.style.cssText = v; else node.setAttribute(k, v);
+  }
+  for (const child of children) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return node;
+}
+const pct = (p) => (p == null ? "n/a" : `${Math.round(p * 100)}%`);
+
+function addMessage(text, cls) {
+  log.append(el("div", { class: `msg ${cls}` }, text));
+  log.scrollTop = log.scrollHeight;
+}
+
+function setBusy(busy) { sendBtn.disabled = busy; textEl.disabled = busy; }
+
+// A resumed turn (review, self-help) answers with the state's last agent_message and draft
+// again; show each text once.
+let shownAgentTexts = new Set();
+
+function renderResponse(data) {
+  const once = (text) => { if (text && !shownAgentTexts.has(text)) { shownAgentTexts.add(text); addMessage(text, "agent"); } };
+  once(data.agent_message);
+  // The review message already carries the draft: add the labelled copy only when it differs.
+  if (data.draft_solution && data.draft_solution !== data.agent_message) once("Draft solution:\n" + data.draft_solution);
+  if (data.dispatched) addMessage(`Ticket created in the ticketing system: ${data.itsm_ticket_id}`, "system");
+  if (data.dispatch_error) addMessage("Dispatch error: " + data.dispatch_error, "system");
+  if (data.resolved_without_ticket) addMessage("Resolved through self-help, no ticket created.", "system");
+  if (data.escalated && !data.dispatched) addMessage(data.manual_submission ? "The assistant could not complete this ticket on its own." : "Ended without a ticket.", "system");
+  awaiting = data.awaiting_self_help ? "self_help" : data.awaiting_review ? "review" : null;
+  manual = Boolean(data.manual_submission);
+  $("self-help").style.display = awaiting === "self_help" ? "flex" : "none";
+  $("review").style.display = awaiting === "review" ? "flex" : "none";
+  $("approve").textContent = manual ? "Submit as it is" : "Approve draft";
+  $("reject").textContent = manual ? "Do not submit" : "Reject draft";
+  draftTicket = awaiting === "review" && data.draft_description != null
+    ? { title: data.draft_title || "", description: data.draft_description } : null;
+  $("edit").hidden = !draftTicket;
+  $("edit-form").hidden = true;
+}
+
+// The customer edits the ticket text and submits the edited version (an approval with the edit).
+function openEdit() {
+  if (!draftTicket) return;
+  $("edit-title").value = draftTicket.title;
+  $("edit-description").value = draftTicket.description;
+  $("edit-form").hidden = false;
+  $("edit-description").focus();
+}
+
+function submitEdit(e) {
+  e.preventDefault();
+  const description = $("edit-description").value.trim();
+  if (!description) { addMessage("The description cannot be empty.", "system"); return; }
+  // A title left as drafted is not sent, so a title cut from the description follows the edited one.
+  const typed = $("edit-title").value.trim();
+  const title = typed && typed !== draftTicket.title.trim() ? typed : null;
+  $("edit-form").hidden = true;
+  addMessage(`Submitted the edited ticket:\n${title ? title + "\n\n" : ""}${description}`, "user");
+  post("review", { approved: true, title, description });
+}
+
+// ── trace panel ───────────────────────────────────────────────────────────────
+function renderPipeline(trace) {
+  const ran = new Set(trace.node_path);
+  const last = trace.node_path[trace.node_path.length - 1];
+  $("pipeline").replaceChildren(...NODES.map(([name, label]) => {
+    const cls = [ran.has(name) ? "ran" : "", name === last && !trace.waiting_at ? "last" : "", name === trace.waiting_at ? "waiting" : ""].join(" ");
+    return el("li", { class: cls.trim(), title: name }, label);
+  }));
+}
+
+function gateText(head, trace) {
+  const span = el("span", { class: "gates" });
+  const part = (text, ok) => span.append(el("span", ok ? {} : { class: "fail" }, text), " ");
+  part(`confidence ${pct(head.confidence)} vs gate ${pct(head.threshold)}`, head.confidence != null && head.confidence >= head.threshold);
+  return span;
+}
+
+function renderHead(head, trace) {
+  const rows = head.candidates.map((c) => el("div", { class: "bar-row" },
+    el("span", { class: "lbl", title: c.label }, c.label),
+    el("div", { class: "bar" },
+      el("div", { class: "fill", style: `width:${Math.max(1, c.prob * 100)}%` }),
+      el("div", { class: "tick", style: `left:calc(${head.threshold * 100}% - 1px)`, title: `gate ${pct(head.threshold)}` })),
+    el("span", { class: "pct" }, pct(c.prob))));
+  const card = el("div", { class: "head" },
+    el("div", { class: "head-top" }, el("b", {}, head.head), el("span", { class: `chip st-${head.status}` }, STATUS_TEXT[head.status] || head.status), gateText(head, trace)),
+    ...rows);
+  if (head.options.length) card.append(el("div", { class: "options" }, `Options offered: ${head.options.join(" / ")}`));
+  if (head.confirmed_label) card.append(el("div", { class: "options" }, `Customer chose: ${head.confirmed_label}`));
+  return card;
+}
+
+function renderTrace(trace) {
+  lastTrace = trace;
+  $("trace-note").hidden = true;
+  renderPipeline(trace);
+  const facts = [
+    ["Turn", trace.turn_count], ["Language", trace.language || "?"],
+    ["Classifier", trace.backend ? `${trace.backend} (${trace.model_arch || "?"})` : (trace.model_family || "service default")],
+    ["KB articles", trace.kb_articles], ["Why unsure", trace.low_confidence_reason || "nothing"],
+  ];
+  if (trace.submission_mode) facts.push(["Submitted", trace.submission_mode]);
+  $("facts").replaceChildren(...facts.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+  $("description").hidden = !trace.description;
+  $("description").textContent = trace.description ? `What the classifier reads: ${trace.description}` : "";
+  $("heads").replaceChildren(...trace.heads.map((h) => renderHead(h, trace)));
+  renderTicket(trace.ticket);
+}
+
+function renderTicket(ticket) {
+  $("ticket-note").hidden = Boolean(ticket);
+  const out = $("ticket-out");
+  if (!ticket) { out.replaceChildren(); return; }
+  const rows = Object.entries(ticket).filter(([, v]) => v !== null && v !== "" && typeof v !== "object");
+  out.replaceChildren(...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+}
+
+function renderCompare(result) {
+  const backends = Object.keys(result.results);
+  const heads = [...new Set(backends.flatMap((b) => result.results[b].map((h) => h.head)))];
+  const cell = (b, head) => {
+    const h = (result.results[b] || []).find((x) => x.head === head);
+    if (!h) return el("td", {}, "n/a");
+    return el("td", {}, h.label, " ", el("span", { class: `chip st-${h.status}` }, STATUS_TEXT[h.status] || h.status),
+      el("div", { class: "mini", title: pct(h.confidence) }, el("span", { style: `width:${(h.confidence || 0) * 100}%` })));
+  };
+  const table = el("table", { class: "compare" },
+    el("thead", {}, el("tr", {}, el("th", {}, "head"), ...backends.map((b) => el("th", {}, b)))),
+    el("tbody", {}, ...heads.map((head) => el("tr", {}, el("th", {}, head), ...backends.map((b) => cell(b, head))))));
+  const errors = Object.entries(result.errors).map(([b, e]) => el("p", { class: "note" }, `${b}: ${e}`));
+  $("compare-out").replaceChildren(el("p", { class: "note" }, `Text: ${result.text}`), table, ...errors);
+}
+
+// ── live mode ─────────────────────────────────────────────────────────────────
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method, headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+  return res.json();
+}
+
+async function refreshTrace() {
+  if (!traceEnabled) return;
+  try {
+    renderTrace(await api("GET", `/chat/${sessionId}/trace`));
+  } catch (err) {
+    if (String(err.message).startsWith("404")) {
+      traceEnabled = false;
+      $("trace-note").hidden = false;
+      $("trace-note").textContent = "The trace is switched off on this gateway (gateway.demo_trace).";
+    }
+  }
+}
+
+async function post(path, body) {
+  setBusy(true);
+  try {
+    renderResponse(await api("POST", `/chat/${sessionId}/${path}`, body));
+    await refreshTrace();
+  } catch (err) {
+    addMessage("Error: " + err.message, "system");
+  } finally {
+    setBusy(false);
+  }
+}
+
+function sendMessage(message) {
+  addMessage(message, "user");
+  if (awaiting === null) {
+    const body = { message };
+    const backend = $("backend").value;
+    if (!started && backend) body.backend = backend;
+    started = true;
+    $("backend").disabled = true;
+    return post("message", body);
+  }
+  const yes = YES_RE.test(message);
+  if (!yes && !NO_RE.test(message)) { addMessage("Please answer yes or no, or use the buttons.", "system"); return; }
+  return awaiting === "self_help" ? post("self-help", { resolved: yes }) : post("review", { approved: yes });
+}
+
+function answer(label, path, body) { addMessage(label, "user"); return post(path, body); }
+
+function newSession() {
+  sessionId = newSessionId();
+  $("session-id").textContent = sessionId.slice(0, 8);
+  started = false; awaiting = null; manual = false; lastTrace = null;
+  $("backend").disabled = false;
+  log.replaceChildren();
+  shownAgentTexts = new Set();
+  ["self-help", "review"].forEach((id) => { $(id).style.display = "none"; });
+  $("edit-form").hidden = true; draftTicket = null;
+  ["pipeline", "facts", "heads", "compare-out", "ticket-out"].forEach((id) => $(id).replaceChildren());
+  $("description").hidden = true;
+  $("trace-note").hidden = false;
+  $("ticket-note").hidden = false;
+}
+
+async function loadBackends() {
+  const select = $("backend");
+  try {
+    const listing = await api("GET", "/chat/backends");
+    if (!listing.backends.length) { $("backend-wrap").hidden = true; return; }
+    const loaded = new Set(((listing.service || {}).backends || []).filter((b) => b.loaded).map((b) => b.name));
+    const preferred = ((listing.service || {}).default) || listing.backends[0];
+    select.replaceChildren(...listing.backends.map((b) => el("option", { value: b }, loaded.has(b) ? `${b} (warm)` : b)));
+    select.value = preferred;
+  } catch (err) {
+    $("backend-wrap").hidden = true;
+  }
+}
+
+async function runCompare() {
+  const text = (lastTrace && lastTrace.description) || [...log.querySelectorAll(".msg.user")].map((m) => m.textContent).join(" ");
+  if (!text) { $("compare-out").replaceChildren(el("p", { class: "note" }, "Send a message first.")); return; }
+  $("compare-run").disabled = true;
+  $("compare-out").replaceChildren(el("p", { class: "note" }, "Classifying with every backend; a backend that is not warm loads first..."));
+  try {
+    renderCompare(await api("POST", "/chat/compare", { text }));
+  } catch (err) {
+    $("compare-out").replaceChildren(el("p", { class: "note" }, "Error: " + err.message));
+  } finally {
+    $("compare-run").disabled = false;
+  }
+}
+
+// ── replay mode ───────────────────────────────────────────────────────────────
+let recording = null, story = null, stepIndex = 0, playTimer = null;
+
+function startStory(index) {
+  story = recording.stories[index];
+  stepIndex = 0;
+  log.replaceChildren();
+  shownAgentTexts = new Set();
+  ["pipeline", "facts", "heads", "compare-out", "ticket-out"].forEach((id) => $(id).replaceChildren());
+  $("session-id").textContent = story.id;
+  $("backend").replaceChildren(el("option", {}, story.backend || "service default"));
+  addMessage(story.title, "system");
+  if (story.compare) renderCompare(story.compare);
+}
+
+function nextStep() {
+  if (!story || stepIndex >= story.steps.length) { stopPlay(); return false; }
+  const step = story.steps[stepIndex++];
+  addMessage(step.user, "user");
+  renderResponse(step.response);
+  if (step.trace) renderTrace(step.trace);
+  if (stepIndex >= story.steps.length) addMessage(`End of story (${story.steps.length} steps).`, "system");
+  return true;
+}
+
+function stopPlay() { clearInterval(playTimer); playTimer = null; $("play").textContent = "Play"; }
+
+async function startReplay() {
+  $("mode-badge").textContent = "recording";
+  $("composer").hidden = true;
+  $("replay-bar").hidden = false;
+  $("new-session").hidden = true;
+  $("backend").disabled = true;
+  ["self-help", "review"].forEach((id) => { $(id).querySelectorAll("button").forEach((b) => { b.disabled = true; }); });
+  $("compare-run").hidden = true;
+  try {
+    const res = await fetch(replayUrl);
+    if (!res.ok) throw new Error(`${res.status}`);
+    recording = await res.json();
+  } catch (err) {
+    addMessage(`Could not load the recording ${replayUrl}: ${err.message}`, "system");
+    return;
+  }
+  $("mode-badge").textContent = `recording of ${recording.recorded_at || "?"}`;
+  $("story").replaceChildren(...recording.stories.map((s, i) => el("option", { value: i }, `${s.id}: ${s.title}`)));
+  $("story").addEventListener("change", (e) => { stopPlay(); startStory(Number(e.target.value)); });
+  $("step").addEventListener("click", () => { stopPlay(); nextStep(); });
+  $("play").addEventListener("click", () => {
+    if (playTimer) { stopPlay(); return; }
+    $("play").textContent = "Pause";
+    playTimer = setInterval(() => { if (!nextStep()) stopPlay(); }, 2200);
+  });
+  startStory(0);
+}
+
+// ── wiring ────────────────────────────────────────────────────────────────────
+document.querySelectorAll("nav.tabs button").forEach((tab) => tab.addEventListener("click", () => {
+  document.querySelectorAll("nav.tabs button").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+  document.querySelectorAll(".tab").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab.dataset.tab}`));
+}));
+
+if (replayUrl) {
+  startReplay();
+} else {
+  $("session-id").textContent = sessionId.slice(0, 8);
+  loadBackends();
+  $("composer").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const message = textEl.value.trim();
+    if (!message) return;
+    textEl.value = "";
+    sendMessage(message);
+  });
+  $("new-session").addEventListener("click", newSession);
+  $("compare-run").addEventListener("click", runCompare);
+  $("self-help-yes").addEventListener("click", () => answer("Yes, that solved it", "self-help", { resolved: true }));
+  $("self-help-no").addEventListener("click", () => answer("No, create a ticket", "self-help", { resolved: false }));
+  $("approve").addEventListener("click", () => answer($("approve").textContent, "review", { approved: true }));
+  $("reject").addEventListener("click", () => answer($("reject").textContent, "review", { approved: false }));
+  $("edit").addEventListener("click", openEdit);
+  $("edit-cancel").addEventListener("click", () => { $("edit-form").hidden = true; });
+  $("edit-form").addEventListener("submit", submitEdit);
+}
+</script>
+</body>
+</html>

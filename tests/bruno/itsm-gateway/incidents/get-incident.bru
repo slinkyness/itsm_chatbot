@@ -1,0 +1,28 @@
+meta {
+  name: Get Full Incident
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/incidents/{{partner_incident_id}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("returns the full ticketing-system record for our partner_incident_id", function () {
+    const record = res.getBody().result;
+    expect(record.partnerIncidentId).to.equal(bru.getVar("partner_incident_id"));
+    expect(record).to.have.property("worknotes");
+    expect(record).to.have.property("attachments");
+  });
+}

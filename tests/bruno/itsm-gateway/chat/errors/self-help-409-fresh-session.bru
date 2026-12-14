@@ -1,0 +1,33 @@
+meta {
+  name: Chat Self-Help — 409 on a session with no pending offer
+  type: http
+  seq: 2
+}
+
+script:pre-request {
+  bru.setVar("fresh_session_id_2", "bruno-fresh-" + Date.now());
+}
+
+post {
+  url: {{base_url}}/chat/{{fresh_session_id_2}}/self-help
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "resolved": false
+  }
+}
+
+tests {
+  test("returns 409 — a never-messaged session has no state.next == ('self_help_review',)", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().detail).to.include("self-help");
+  });
+}

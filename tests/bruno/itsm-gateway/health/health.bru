@@ -1,0 +1,26 @@
+meta {
+  name: Health
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/health
+  body: none
+  auth: none
+}
+
+tests {
+  test("returns 200 even with no X-API-Key (unauthenticated by design)", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("reports status ok and auth_type", function () {
+    const body = res.getBody();
+    expect(body.status).to.equal("ok");
+    expect(body).to.have.property("tickets");
+    expect(body).to.have.property("model");
+    expect(body).to.have.property("knowledge");
+    expect(body).to.have.property("auth_type");
+  });
+}

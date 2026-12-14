@@ -1,0 +1,29 @@
+# CPU-only torch build. The pins below are the versions the promoted models
+# are pickled with (the final_model artifact's own requirements.txt, i.e. the
+# training env): mlflow.pytorch.load_model unpickles the whole module object,
+# so torch/transformers/mlflow/cloudpickle here must not lag behind the
+# versions that wrote it. Raise them together with the training env.
+#
+# To switch to GPU: remove the --extra-index-url line (and see the Dockerfile).
+# ──────────────────────────────────────────────────────────────────────────────
+
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.12.0
+transformers==5.11.0
+sentencepiece          # required by ByT5 tokenizer
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+
+# Added for the generic tf/sh/uh serving stub — see docker/model_service/app.py
+scikit-learn==1.9.0     # tfidf pipelines (mlflow.sklearn.load_model)
+joblib                  # sklearn pipeline (de)serialization
+numpy==2.5.3
+mlflow==3.16.0          # client-only — resolves tf/sh/uh models uniformly from MLflow run URIs
+cloudpickle==3.1.2      # mlflow.pytorch's pickle module
+psycopg2-binary==2.9.12 # the manifest's postgresql+psycopg2:// tracking URI
+polars                  # src/schema/data_models_tfidf.py (and data_models_transformers.py via it).
+                        # Since the src/ restructure neither app.py nor the classes a promoted
+                        # model is unpickled as (src/model/*, src/schema/training.py) import
+                        # those, so this is no longer needed to serve — kept until an image
+                        # has been built and run without it.

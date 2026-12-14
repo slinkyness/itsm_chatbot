@@ -1,0 +1,23 @@
+# Normalise every text file to LF in the index and the working tree,
+# whatever core.autocrlf says on the machine.
+* text=auto eol=lf
+
+# Never touch binary files (none are tracked today; these guard future adds).
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.ico     binary
+*.pdf     binary
+*.zip     binary
+*.gz      binary
+*.parquet binary
+*.pt      binary
+*.pth     binary
+*.pkl     binary
+*.joblib  binary
+*.npy     binary
+*.npz     binary
+*.db      binary
+*.sqlite  binary
+*.safetensors binary

@@ -1,0 +1,38 @@
+meta {
+  name: Chat - Session Trace (demo)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/chat/{{session_id}}/trace
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+}
+
+tests {
+  test("returns 200 with gateway.demo_trace on, 404 with it off", function () {
+    // agent/chat.py::trace answers only when config gateway.demo_trace is true (config.demo.yaml);
+    // config.yaml.example ships it false. send-message.bru (seq 1) has already created this
+    // session, so with the trace on the session is known and a 404 means the trace is off.
+    expect([200, 404]).to.include(res.getStatus());
+  });
+
+  test("a 200 matches src/schema/chat.py::ChatTraceResponse", function () {
+    if (res.getStatus() !== 200) {
+      return;
+    }
+    const body = res.getBody();
+    expect(body.session_id).to.equal(bru.getEnvVar("session_id"));
+    expect(body.node_path).to.be.an("array");
+    expect(body.heads).to.be.an("array");
+    body.heads.forEach(function (head) {
+      expect(head).to.have.property("threshold");
+      expect(["accepted", "open", "asked", "confirmed", "unconfirmed"]).to.include(head.status);
+    });
+  });
+}

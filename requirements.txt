@@ -1,0 +1,18 @@
+# GENERATED from pyproject.toml (base dependencies + extras: train). Do not edit by hand;
+# change pyproject.toml and regenerate this file from it.
+# Other domains (etl, eval, eda, agent, test, dev) are extras there, e.g. `uv pip install -e .[eda]`.
+scikit-learn
+polars>=1.40.1
+numpy
+scipy
+mlflow==3.16.0
+matplotlib
+seaborn
+joblib
+crepes>=0.9
+torch>=2.9,<3
+transformers>=5.6.2
+psycopg2-binary
+pyyaml>=6.0.0
+pydantic>=2.7.0
+statsmodels

@@ -1,0 +1,35 @@
+meta {
+  name: Update Incident Fields
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{base_url}}/incidents/{{partner_incident_id}}
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "short_description": "Updated via Bruno — There is a complicated problem with the incident rest api"
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+
+  test("short_description was updated", function () {
+    const record = res.getBody().result;
+    expect(record.short_description).to.equal(
+      "Updated via Bruno — There is a complicated problem with the incident rest api"
+    );
+  });
+}

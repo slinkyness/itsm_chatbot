@@ -1,0 +1,44 @@
+# ── Demo override: the model service offline, every family selectable ────────
+#
+# Serves the bundle scripts/build_demo_model_bundle.py writes (docker/artifacts/demo):
+# one manifest per backend (tfidf, mbert, xlmr, byt5), each final_model read from the
+# bundle's cache, so nothing contacts the MLflow tracking database. A chat session picks
+# its backend; backends load on first use, at most MAX_RESIDENT_BACKENDS at a time.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+#
+# Needs Docker Compose 2.24.4 or newer for the !override tags below (they replace the base
+# file's lists instead of appending to them).
+
+services:
+  model:
+    environment: !override
+      MODEL_MANIFEST_DIR: /bundle/manifests
+      MODEL_CACHE_DIR: /bundle/cache
+      # TF-IDF stays loaded (small and instant); one transformer at a time beside it.
+      # Raise to 3 on a machine with more RAM to keep two transformers warm.
+      PINNED_BACKENDS: tfidf
+      DEFAULT_BACKEND: tfidf
+      MAX_RESIDENT_BACKENDS: "2"
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+      TOKENIZERS_PARALLELISM: "false"
+      HF_HUB_OFFLINE: "1"
+    volumes: !override
+      # DEMO_BUNDLE_DIR (docker/.env) points at a bundle kept elsewhere, relative to this folder.
+      - ${DEMO_BUNDLE_DIR:-./artifacts/demo}:/bundle:ro
+      # Tokenizer and config files per family (src.config.model.ensure_local_model reads
+      # /app/data/models/<family>).
+      - ${DEMO_BUNDLE_DIR:-./artifacts/demo}/models:/app/data/models:ro
+    extra_hosts: !reset []
+    # ByT5 (the largest final_model) plus TF-IDF, with headroom for a swap between
+    # transformers while the old one is still being released.
+    mem_limit: 7g
+    memswap_limit: 7g
+    cpus: 4
+
+  # The demo's generated text comes from a native Ollama on :11434 (config.demo.yaml), which would
+  # collide with this container's port; start it only with --profile cpu-ollama.
+  # docker-compose.yml still reads OLLAMA_MODELS_HOST_DIR when it parses, so docker/.env needs it.
+  ollama:
+    profiles: [cpu-ollama]

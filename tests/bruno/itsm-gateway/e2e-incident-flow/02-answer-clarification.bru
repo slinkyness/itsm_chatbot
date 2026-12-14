@@ -1,0 +1,50 @@
+meta {
+  name: E2E 02 — Answer Clarification
+  type: http
+  seq: 2
+}
+
+script:pre-request {
+  const turns = (bru.getVar("e2e_turns") || 0) + 1;
+  bru.setVar("e2e_turns", turns);
+  if (turns > 4) {
+    throw new Error("Clarification loop exceeded 4 extra turns without reaching awaiting_review/awaiting_self_help — see tests/bruno/itsm-gateway/e2e-incident-flow/README.md.");
+  }
+}
+
+post {
+  url: {{base_url}}/chat/{{e2e_session_id}}/message
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "message": "It's a VPN connectivity and password/login issue on my Windows laptop, category network or access, please route to Network Operations or IT Service Desk."
+  }
+}
+
+tests {
+  test("returns 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body.escalated) {
+    throw new Error("Graph escalated instead of resolving the clarification loop.");
+  }
+  if (body.awaiting_review) {
+    bru.setNextRequest("E2E 03 — Approve Review");
+  } else if (body.awaiting_self_help) {
+    bru.setNextRequest("E2E 02b — Decline Self-Help");
+  } else {
+    bru.setNextRequest("E2E 02 — Answer Clarification");
+  }
+}

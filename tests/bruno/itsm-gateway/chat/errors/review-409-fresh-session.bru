@@ -1,0 +1,39 @@
+meta {
+  name: Chat Review — 409 on a session with no pending draft
+  type: http
+  seq: 1
+}
+
+script:pre-request {
+  bru.setVar("fresh_session_id", "bruno-fresh-" + Date.now());
+}
+
+post {
+  url: {{base_url}}/chat/{{fresh_session_id}}/review
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{api_key}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "approved": true
+  }
+}
+
+tests {
+  test("returns 409 — a never-messaged session has no state.next == ('human_review',)", function () {
+    // agent/chat.py::review_draft, ~L114-118: 409s unless the graph is
+    // actually paused at human_review. A brand-new session_id that never
+    // sent a message is deterministically not in that state, unlike the
+    // "message sent while paused" 409 (chat.py L92-99), which depends on
+    // first driving the graph to a pause -- see e2e-incident-flow/ and
+    // tests/agent/test_chat_endpoint.py for that path instead.
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getBody().detail).to.include("awaiting review");
+  });
+}

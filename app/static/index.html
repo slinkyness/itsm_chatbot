@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ITSM Agent Chat</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    font-family: system-ui, sans-serif;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    box-sizing: border-box;
+  }
+  h1 { font-size: 1.1rem; margin: 0 0 0.75rem; }
+  #log {
+    flex: 1;
+    overflow-y: auto;
+    border: 1px solid #8884;
+    border-radius: 8px;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .msg { max-width: 80%; padding: 0.5rem 0.75rem; border-radius: 10px; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: #2563eb; color: white; }
+  .agent { align-self: flex-start; background: #8884; }
+  .system { align-self: center; font-size: 0.85rem; opacity: 0.7; }
+  #controls { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+  #text { flex: 1; padding: 0.5rem; border-radius: 6px; border: 1px solid #8884; }
+  button { padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #8884; cursor: pointer; background: #2563eb; color: white; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  #review, #self-help { display: none; gap: 0.5rem; margin-top: 0.5rem; }
+  #review button.reject, #self-help button.reject { background: #dc2626; }
+</style>
+</head>
+<body>
+  <h1>ITSM Agent Chat &mdash; session <code id="session-id"></code></h1>
+  <div id="log"></div>
+  <div id="self-help">
+    <button id="self-help-yes">Yes, that solved it</button>
+    <button class="reject" id="self-help-no">No, create a ticket</button>
+  </div>
+  <div id="review">
+    <button id="approve">Approve draft</button>
+    <button class="reject" id="reject">Reject draft</button>
+  </div>
+  <div id="controls">
+    <input id="text" type="text" placeholder="Describe your issue..." autocomplete="off">
+    <button id="send">Send</button>
+  </div>
+
+<script>
+const sessionId = crypto.randomUUID();
+document.getElementById("session-id").textContent = sessionId;
+
+const log = document.getElementById("log");
+const textEl = document.getElementById("text");
+const sendBtn = document.getElementById("send");
+const reviewEl = document.getElementById("review");
+const selfHelpEl = document.getElementById("self-help");
+
+// What the paused graph is waiting for: null (a normal message), "self_help"
+// or "review". While it is paused, POST .../message answers 409, so typed
+// input has to go to the matching endpoint instead.
+let awaiting = null;
+let manual = false;
+const approveBtn = document.getElementById("approve");
+const rejectBtn = document.getElementById("reject");
+const YES_RE = /^(y|yes|yep|ja|oui|si|sí)[.!]?$/i;
+const NO_RE = /^(n|no|nope|nein|non)[.!]?$/i;
+
+function addMessage(text, cls) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function setBusy(busy) {
+  sendBtn.disabled = busy;
+  textEl.disabled = busy;
+}
+
+async function postJSON(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(`${res.status}: ${detail}`);
+  }
+  return res.json();
+}
+
+// A resumed turn (review, self-help) answers with the state's last agent_message and draft
+// again, and the review message already carries the draft: show each text once.
+const shownAgentTexts = new Set();
+
+function renderResponse(data) {
+  const once = (text) => { if (text && !shownAgentTexts.has(text)) { shownAgentTexts.add(text); addMessage(text, "agent"); } };
+  once(data.agent_message);
+  if (data.draft_solution && data.draft_solution !== data.agent_message) once("Draft solution:\n" + data.draft_solution);
+  if (data.dispatched) addMessage(`Ticket dispatched: ${data.itsm_ticket_id}`, "system");
+  if (data.dispatch_error) addMessage("Dispatch error: " + data.dispatch_error, "system");
+  if (data.resolved_without_ticket) addMessage("Resolved via self-help, no ticket created.", "system");
+  if (data.escalated && !data.dispatched) addMessage(data.manual_submission ? "The assistant could not complete this ticket." : "Ended without a ticket.", "system");
+  awaiting = data.awaiting_self_help ? "self_help" : data.awaiting_review ? "review" : null;
+  selfHelpEl.style.display = awaiting === "self_help" ? "flex" : "none";
+  reviewEl.style.display = awaiting === "review" ? "flex" : "none";
+  // After an escalation the same yes/no submits the unfinished ticket.
+  manual = Boolean(data.manual_submission);
+  approveBtn.textContent = manual ? "Submit as it is" : "Approve draft";
+  rejectBtn.textContent = manual ? "Do not submit" : "Reject draft";
+}
+
+async function post(path, body) {
+  setBusy(true);
+  try {
+    renderResponse(await postJSON(`/chat/${sessionId}/${path}`, body));
+  } catch (err) {
+    addMessage("Error: " + err.message, "system");
+  } finally {
+    setBusy(false);
+  }
+}
+
+function sendMessage() {
+  const message = textEl.value.trim();
+  if (!message) return;
+  addMessage(message, "user");
+  textEl.value = "";
+  if (awaiting === null) return post("message", { message });
+  const yes = YES_RE.test(message);
+  if (!yes && !NO_RE.test(message)) {
+    addMessage("Please answer yes or no, or use the buttons below.", "system");
+    return;
+  }
+  if (awaiting === "self_help") return post("self-help", { resolved: yes });
+  return post("review", { approved: yes });
+}
+
+function answerWithButton(label, path, body) {
+  addMessage(label, "user");
+  return post(path, body);
+}
+
+sendBtn.addEventListener("click", sendMessage);
+textEl.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+document.getElementById("self-help-yes").addEventListener("click",
+  () => answerWithButton("Yes, that solved it", "self-help", { resolved: true }));
+document.getElementById("self-help-no").addEventListener("click",
+  () => answerWithButton("No, create a ticket", "self-help", { resolved: false }));
+approveBtn.addEventListener("click",
+  () => answerWithButton(approveBtn.textContent, "review", { approved: true }));
+rejectBtn.addEventListener("click",
+  () => answerWithButton(rejectBtn.textContent, "review", { approved: false }));
+</script>
+</body>
+</html>

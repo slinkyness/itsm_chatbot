@@ -1,0 +1,34 @@
+meta {
+  name: Create Incident — 401 wrong X-API-Key
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/incidents/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: definitely-not-the-configured-key
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "partner_id": "{{partner_id}}",
+    "channel": "vendor",
+    "description": "Auth probe — wrong X-API-Key header sent",
+    "short_description": "Auth probe request with a deliberately wrong X-API-Key header"
+  }
+}
+
+tests {
+  test("401 if gateway.api_key is configured, 201 if auth is disabled (mock default)", function () {
+    // Same no-op caveat as create-incident-401-no-api-key.bru -- a wrong key
+    // only 401s when cfg.gateway.api_key is actually set to something else.
+    const status = res.getStatus();
+    expect([401, 201]).to.include(status);
+  });
+}

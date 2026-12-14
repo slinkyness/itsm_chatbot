@@ -1,0 +1,17 @@
+vars {
+  base_url: http://localhost:8000
+  tickets_url: http://localhost:8001
+  model_url: http://localhost:8002
+  knowledge_url: http://localhost:8004
+  squid_url: http://localhost:8005
+  external_rag_url: http://localhost:8006
+  partner_id: SystemX
+  session_id: bruno-session-001
+  sys_id: placeholder
+  partner_incident_id: placeholder
+  api_key: {{process.env.ITSM_API_KEY}}
+}
+
+vars:secret [
+  api_key
+]
