@@ -687,8 +687,36 @@ session's state, so `gateway.demo_trace` stays off outside a local demo.
 The trained checkpoints and the MLflow store are not published. Phase four promotes each final
 model as an MLflow `final_model` artefact, which `docker/model_service` serves.
 
-The results are reported in the thesis. A summary table of the phase-four scores will be added
-here at submission.
+The tables give macro-F1 on the test split: the mean of three replicates for each transformer,
+and one fitted copy for TF-IDF. The baseline is uninformed. "Shared" is one encoder for all
+targets, "specialists" is one encoder per target. A gap in a table is not by itself a shown
+difference; the paired tests are reported in the thesis.
+
+Helpdesk corpus (4,413 test tickets):
+
+| Classifier         | Type | Priority | Queue |
+|--------------------|-----:|---------:|------:|
+| Baseline           | 0.25 |     0.33 |  0.10 |
+| TF-IDF             | 0.85 |     0.66 |  0.64 |
+| mBERT, shared      | 0.82 |     0.55 |  0.46 |
+| XLM-R, shared      | 0.83 |     0.58 |  0.50 |
+| ByT5, shared       | 0.79 |     0.44 |  0.32 |
+| mBERT, specialists | 0.80 |     0.49 |  0.42 |
+| XLM-R, specialists | 0.82 |     0.49 |  0.41 |
+| ByT5, specialists  | 0.78 |     0.41 |  0.30 |
+
+Bug reports (4,073 test reports; "pair" is product and component as one target):
+
+| Classifier         | Product | Component | Pair | Severity |
+|--------------------|--------:|----------:|-----:|---------:|
+| Baseline           |    0.06 |      0.01 | 0.01 |     0.20 |
+| TF-IDF             |    0.54 |      0.55 | 0.53 |     0.35 |
+| mBERT, shared      |    0.60 |      0.52 | 0.50 |     0.33 |
+| XLM-R, shared      |    0.58 |      0.53 | 0.51 |     0.29 |
+| ByT5, shared       |    0.57 |      0.47 | 0.45 |     0.30 |
+| mBERT, specialists |    0.55 |      0.51 | 0.49 |     0.28 |
+| XLM-R, specialists |    0.56 |      0.52 | 0.50 |     0.29 |
+| ByT5, specialists  |    0.53 |      0.43 | 0.41 |     0.27 |
 
 ## Testing
 
